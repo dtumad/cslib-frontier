@@ -76,13 +76,14 @@ the sum, and its reply comes back unchanged.
 
 This is `PFunctor.Lens.inl` for the two interfaces. It is stated for `spec₁ ⊕ₒ spec₂` because
 that sum is defined by pattern matching, so its polynomial functor and the sum of the two
-polynomial functors agree only after both are unfolded. -/
-def OracleSpec.inlLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
+polynomial functors agree only after both are unfolded. It is reducible, so that a query of an
+embedded program is seen as `Sum.inl q`. -/
+abbrev OracleSpec.inlLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
     (spec₂ : OracleSpec.{u₂, v} ι₂) : PFunctor.Lens ⟨ι₁, spec₁⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
   ⟨Sum.inl, fun _ => id⟩
 
 /-- The right injection of an interface into a sum, as a lens; see `OracleSpec.inlLens`. -/
-def OracleSpec.inrLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
+abbrev OracleSpec.inrLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
     (spec₂ : OracleSpec.{u₂, v} ι₂) : PFunctor.Lens ⟨ι₂, spec₂⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
   ⟨Sum.inr, fun _ => id⟩
 
