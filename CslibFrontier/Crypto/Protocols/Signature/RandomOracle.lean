@@ -13,6 +13,7 @@ public import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
 public import CslibFrontier.Languages.Probabilistic.QueryCount
 public import CslibFrontier.Languages.Probabilistic.Sum
 public import Cslib.Probability.PMF
+import CslibFrontier.Languages.Probabilistic.Settled
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
 
@@ -270,25 +271,16 @@ theorem interpret_oracle_mono_and_replay {α : Type}
       ∀ cFinal : List (Query × Digest),
         (∀ q d, c'.lookup q = some d → cFinal.lookup q = some d) →
         (interpret (oracle Digest) prog).run cFinal = PMF.pure (a, cFinal) := by
-  induction prog generalizing c with
-  | pure x =>
-    change (a, c') ∈ (PMF.pure (x, c)).support at hrun
-    rw [PMF.mem_support_pure_iff] at hrun
-    rcases Prod.mk.inj hrun with ⟨rfl, rfl⟩
-    exact ⟨fun _ _ h => h, fun _ _ => rfl⟩
-  | liftBind q k ih =>
-    change (a, c') ∈ (((oracle Digest q).run c).bind fun (d, c₁) =>
-      (interpret (oracle Digest) (k d)).run c₁).support at hrun
-    rw [PMF.mem_support_bind_iff] at hrun
-    obtain ⟨⟨d, c₁⟩, hq, hk⟩ := hrun
-    obtain ⟨hm_q, hlu_q⟩ := lookup_mono_of_mem_support_oracle hq
-    obtain ⟨hm_k, hrep_k⟩ := ih d hk
-    refine ⟨fun q' d' h => hm_k q' d' (hm_q q' d' h), fun cFinal hcFinal => ?_⟩
-    have hlu : cFinal.lookup q = some d := hcFinal q d (hm_k q d hlu_q)
-    change ((oracle Digest q).run cFinal).bind (fun (d', c₁') =>
-      (interpret (oracle Digest) (k d')).run c₁') = PMF.pure (a, cFinal)
-    rw [run_oracle_of_lookup_eq_some hlu, PMF.pure_bind]
-    exact hrep_k cFinal hcFinal
+  rw [← runWith_eq_run_interpret] at hrun
+  obtain ⟨hmono, hsettled⟩ := admits_and_interpret_eq_some_of_mem_support_runWith (oracle Digest)
+    (fun q => c'.lookup q) (fun cache => ∀ q d, cache.lookup q = some d → c'.lookup q = some d)
+    (fun q _ _ _ hstep hnext =>
+      have h := lookup_mono_of_mem_support_oracle hstep
+      ⟨fun q' d' hq' => hnext q' d' (h.1 q' d' hq'), hnext q _ h.2⟩)
+    prog hrun fun _ _ h => h
+  exact ⟨hmono, fun cFinal hext =>
+    run_interpret_eq_pure_of_interpret_eq_some (oracle Digest) (fun q => c'.lookup q) cFinal
+      (fun q d h => run_oracle_of_lookup_eq_some (hext q d h)) prog hsettled⟩
 
 /-- Answer a forger's calls: sign with the secret key, recording the message, or query the
 oracle. Signing and the forger share the oracle. -/
