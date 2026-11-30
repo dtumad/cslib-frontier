@@ -629,7 +629,7 @@ private theorem rawVerifier_point (s : Level) (bytes : List Byte) (A : PublicMat
     (f : Forgery) :
     interpret (rawQueries s) (rawVerifier s bytes A f) =
       liftRight (spec₁ := fun _ : FixedBytes 32 => PublicMatrix s) (verify s bytes A f) := by
-  rw [rawVerifier, interpret_interpret, liftRight, substitute_eq_interpret]
+  rw [rawVerifier, interpret_interpret, liftRight_eq_substitute, substitute_eq_interpret]
   refine interpret_verify_congr _ _ _ _ _ fun p hm hv => ?_
   simp only [interpret_query, rawQueries, sumHandler]
   rw [rawPoint_pointAddress hm hv]
