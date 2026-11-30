@@ -237,8 +237,9 @@ theorem ProbOracleComp.evalWith_sumHandler_sample {Query α : Type} {spec : Quer
     (program : ProbComp α) :
     OracleComp.evalWith (OracleComp.sumHandler random oracle)
       (ProbOracleComp.sample (spec := spec) program) =
-      OracleComp.evalWith random program :=
-  OracleComp.evalWith_sumHandler_liftLeft random oracle program
+      OracleComp.evalWith random program := by
+  rw [ProbOracleComp.sample_eq_liftLeft]
+  exact OracleComp.evalWith_sumHandler_liftLeft random oracle program
 
 /-- Evaluating a single external query under a sum handler invokes the external handler. -/
 theorem ProbOracleComp.evalWith_sumHandler_query {Query : Type} {spec : Query → Type}
@@ -255,8 +256,9 @@ theorem ProbOracleComp.evalWith_sumHandler_unifOracle_sample {Query α : Type}
     {spec : Query → Type} (oracle : (q : Query) → PMF (spec q)) (program : ProbComp α) :
     OracleComp.evalWith (OracleComp.sumHandler ProbComp.unifOracle oracle)
       (ProbOracleComp.sample (spec := spec) program) =
-      ProbComp.eval program :=
-  OracleComp.evalWith_sumHandler_liftLeft ProbComp.unifOracle oracle program
+      ProbComp.eval program := by
+  rw [ProbOracleComp.sample_eq_liftLeft]
+  exact OracleComp.evalWith_sumHandler_liftLeft ProbComp.unifOracle oracle program
 
 /-- Running an embedded left (`ProbComp`) program under `ProbOracleComp.runWith` evaluates the
 program and leaves the oracle state unchanged. -/
@@ -264,8 +266,9 @@ theorem ProbOracleComp.runWith_liftLeft {Query State α : Type} {spec : Query �
     (oracle : (q : Query) → StateT State PMF (spec q))
     (program : ProbComp α) (s : State) :
     ProbOracleComp.runWith oracle (OracleComp.liftLeft (spec₂ := spec) program) s =
-      (ProbComp.eval program).map (·, s) :=
-  ProbOracleComp.runWith_sample oracle program s
+      (ProbComp.eval program).map (·, s) := by
+  rw [← ProbOracleComp.sample_eq_liftLeft]
+  exact ProbOracleComp.runWith_sample oracle program s
 
 /-- Running an embedded right (`OracleComp spec`) program under `ProbOracleComp.runWith` runs it
 directly against `oracle` via `OracleComp.runWith`. -/

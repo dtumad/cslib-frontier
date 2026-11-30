@@ -467,13 +467,13 @@ variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v}
 @[simp] theorem evalWith_sumHandler_liftLeft (left : (q : ι₁) → PMF (spec₁ q))
     (right : (q : ι₂) → PMF (spec₂ q)) (program : OracleComp spec₁ α) :
     evalWith (sumHandler left right) (liftLeft program) = evalWith left program :=
-  by simp only [liftLeft, evalWith_substitute, evalWith_query]
+  by simp only [liftLeft_eq_substitute, evalWith_substitute, evalWith_query]
 
 /-- An embedded right program is evaluated by the right handler alone. -/
 @[simp] theorem evalWith_sumHandler_liftRight (left : (q : ι₁) → PMF (spec₁ q))
     (right : (q : ι₂) → PMF (spec₂ q)) (program : OracleComp spec₂ α) :
     evalWith (sumHandler left right) (liftRight program) = evalWith right program :=
-  by simp only [liftRight, evalWith_substitute, evalWith_query]
+  by simp only [liftRight_eq_substitute, evalWith_substitute, evalWith_query]
 
 /-- Evaluation distributes over the two sides of a handler by programs. -/
 theorem evalWith_sumHandler {κ : Type u'} {target : OracleSpec.{u', v} κ}
@@ -497,13 +497,13 @@ theorem support_sumHandler (left : (q : ι₁) → PMF (spec₁ q))
 @[simp] theorem supportWith_sumHandler_liftLeft (left : (q : ι₁) → Set (spec₁ q))
     (right : (q : ι₂) → Set (spec₂ q)) (program : OracleComp spec₁ α) :
     supportWith (sumHandler left right) (liftLeft program) = supportWith left program := by
-  simp only [liftLeft, supportWith_substitute, supportWith_query]
+  simp only [liftLeft_eq_substitute, supportWith_substitute, supportWith_query]
 
 /-- An embedded right program has the possible results allowed by the right answers alone. -/
 @[simp] theorem supportWith_sumHandler_liftRight (left : (q : ι₁) → Set (spec₁ q))
     (right : (q : ι₂) → Set (spec₂ q)) (program : OracleComp spec₂ α) :
     supportWith (sumHandler left right) (liftRight program) = supportWith right program := by
-  simp only [liftRight, supportWith_substitute, supportWith_query]
+  simp only [liftRight_eq_substitute, supportWith_substitute, supportWith_query]
 
 /-- An embedded left program has the same possible results for any replies. -/
 @[simp] theorem support_liftLeft (program : OracleComp spec₁ α) :
@@ -530,7 +530,7 @@ theorem support_sumHandler (left : (q : ι₁) → PMF (spec₁ q))
     (program : OracleComp spec₁ α) (s : σ) :
     runWith (sumHandler (m := fun α => σ → PMF (α × σ)) left right)
       (liftLeft program) s = runWith left program s :=
-  by simp only [liftLeft, runWith_substitute, runWith_query]
+  by simp only [liftLeft_eq_substitute, runWith_substitute, runWith_query]
 
 /-- An embedded right program is run by the right oracle alone, which keeps the whole state. -/
 @[simp] theorem runWith_sumHandler_liftRight {σ : Type s}
@@ -539,7 +539,7 @@ theorem support_sumHandler (left : (q : ι₁) → PMF (spec₁ q))
     (program : OracleComp spec₂ α) (s : σ) :
     runWith (sumHandler (m := fun α => σ → PMF (α × σ)) left right)
       (liftRight program) s = runWith right program s :=
-  by simp only [liftRight, runWith_substitute, runWith_query]
+  by simp only [liftRight_eq_substitute, runWith_substitute, runWith_query]
 
 end Sum
 

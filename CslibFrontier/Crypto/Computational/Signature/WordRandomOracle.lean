@@ -118,7 +118,7 @@ theorem run_interpret_routeWordProgram (digestEncoding : Digest ↪ List Bool)
   have hlift
       (p : OracleComp (ForgerSpec (List Bool) (List Bool) (List Bool) Digest) (List Bool)) :
       liftOracleForger p = OracleComp.liftRight p :=
-    (OracleComp.substitute_eq_interpret _ p).symm
+    (OracleComp.substitute_eq_interpret _ p).symm.trans (OracleComp.liftRight_eq_substitute p).symm
   simp only [routeWordProgram, hlift, runWith_norm]
   refine congrArg (ProbOracleComp.runWith · program s) ?_
   funext _ state
