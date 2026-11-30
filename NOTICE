@@ -59,6 +59,16 @@ revision 713d8857e49d20927c1447b3ba7397acc5537319.
 Copyright (c) 2026 PolyFun Contributors. Author: Devon Tuma. Licensed under the Apache
 License, Version 2.0.
 
+The lenses between polynomial functors and the relabelling of free programs in
+CslibFrontier/Foundations/Data/PFunctor/Lens.lean and
+CslibFrontier/Foundations/Data/PFunctor/Free/Lens.lean are copied from the branch
+dtumad/pfunctor-lens of dtumad/cslib, revision
+219db5ae6d5213558cfa308f3066a988600a46d7, which ports them from
+PolyFun/PFunctor/Basic.lean, PolyFun/PFunctor/Lens/Basic.lean and PolyFun/PFunctor/Free/Basic.lean
+in Verified-zkEVM/PolyFun, revision cb4fc8a738531aa4b00e62689505f1ac85d3db6e.
+Copyright (c) 2026 PolyFun Contributors. Authors: Quang Dao, Devon Tuma. Licensed under the Apache
+License, Version 2.0.
+
 The SQL semantics in CslibFrontier/Languages/SQL/, its tests in CslibFrontierTests/Languages/SQL/
 and its guide chapter guide/CslibFrontierGuide/SQL.lean adapt and redesign evelynmitchell/sql_equiv
 by Evelyn Mitchell, revision 38030a6b614a87499bf4f1e258d75b7f2fa20672, licensed under the Apache

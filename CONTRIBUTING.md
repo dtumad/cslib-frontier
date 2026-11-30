@@ -671,9 +671,11 @@ not a decision.
   [#1062](https://github.com/leanprover/cslib/pull/1062),
   [#1069](https://github.com/leanprover/cslib/pull/1069),
   [#1070](https://github.com/leanprover/cslib/pull/1070) and
-  [#1072](https://github.com/leanprover/cslib/pull/1072). Coordinate `PFunctor.FreeM` with
-  [#1086](https://github.com/leanprover/cslib/pull/1086)–[#1089](https://github.com/leanprover/cslib/pull/1089),
-  the arbitrary-type metric with [#1065](https://github.com/leanprover/cslib/pull/1065), and
+  [#1072](https://github.com/leanprover/cslib/pull/1072). `Foundations/Data/PFunctor/Lens` and
+  `Foundations/Data/PFunctor/Free/Lens` copy the unsubmitted branch
+  [`dtumad/pfunctor-lens`](https://github.com/dtumad/cslib/tree/dtumad/pfunctor-lens); coordinate
+  lenses between polynomial functors there. Coordinate the arbitrary-type metric with
+  [#1065](https://github.com/leanprover/cslib/pull/1065), and
   `Crypto/Primitives/PRG/Game` with [#1071](https://github.com/leanprover/cslib/pull/1071).
 * **Decision trees.** Align `Computability/DecisionTree` with
   [#925](https://github.com/leanprover/cslib/pull/925), and coordinate its certificate follow-up
