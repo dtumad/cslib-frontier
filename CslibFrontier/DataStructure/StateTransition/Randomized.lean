@@ -14,6 +14,7 @@ import CslibFrontier.Languages.Probabilistic.Simulation
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Expect
 import CslibFrontier.Probability.PMF.SupportTsum
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Distributional refinements of randomized specifications
@@ -396,11 +397,9 @@ noncomputable abbrev toRandomized : RandomizedSpec where
 /-- A deterministic run is the point mass at the evaluated result and final state. -/
 @[simp] theorem run_toRandomized (p : D.Client α) (s : D.State) :
     D.toRandomized.run p s = PMF.pure (DataStructure.eval D p s) := by
-  induction p generalizing s with
-  | pure a => rfl
-  | liftBind o k ih =>
-    rw [RandomizedSpec.run_liftBind]
-    exact (PMF.pure_bind _ _).trans (ih _ _)
+  rw [← DataStructure.eval_eq_liftM]
+  exact OracleComp.run_interpret_pure_oracle (m := PMF)
+    (fun o s => ((D.stepFn s o).2, (D.stepFn s o).1)) p s
 
 /-- The support of a deterministic specification is the specification. -/
 theorem toRandomized_step_iff (s s' : D.State) (o : D.Op) (a : D.Result o) :

@@ -12,6 +12,7 @@ import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.BindFailure
 import CslibFrontier.Probability.PMF.EventBind
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Interactive reductions in the plain model
@@ -121,26 +122,12 @@ private theorem runLaw_map {α β : Type} (f : α → β)
     runLaw (f <$> p) = (runLaw p).map f :=
   OracleComp.interpret_map _ _ _
 
-/-- A program whose queries are answered deterministically has a point law. -/
-private theorem interpret_pure_handler {ι : Type} {spec : OracleSpec ι} {α : Type}
-    (f : (q : ι) → spec q) (p : OracleComp spec α) :
-    OracleComp.interpret (m := PMF) (fun q => PMF.pure (f q)) p =
-      PMF.pure (OracleComp.interpret (m := Id) f p) := by
-  induction p using PFunctor.FreeM.induction with
-  | pure a => rfl
-  | lift_bind q cont ih =>
-    rw [show (PFunctor.FreeM.lift q).bind cont = OracleComp.query q >>= cont from rfl,
-      OracleComp.interpret_bind, OracleComp.interpret_bind, OracleComp.interpret_query,
-      OracleComp.interpret_query]
-    simp only [Probability.PMF.monad_bind_eq_bind, PMF.pure_bind]
-    exact ih (f q)
-
 private theorem runLaw_output {s : Spec} {StmtIn StmtOut : Type}
     (V : Verifier OracleSpec.empty s StmtIn StmtOut)
     (x : StmtIn) (τ : Transcript s) :
     runLaw (V.output (oP := OracleSpec.empty) x τ) = PMF.pure (V.outputOn x τ) := by
   rw [runLaw, Verifier.output, OracleComp.interpret_interpret, Verifier.outputOn,
-    ← interpret_pure_handler]
+    ← Probability.PMF.monad_pure_eq_pure, ← OracleComp.interpret_pure_oracle]
   congr 1
   funext q
   rcases q with e | _

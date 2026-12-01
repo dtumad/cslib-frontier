@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Computability.Complexity.Classes.Oracle
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Replay.Deterministic
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Deterministic machines behind polynomial time relative to an oracle
@@ -97,14 +98,7 @@ private theorem run_interpret_interpret_query_stateM {σ : Type}
         program).run s) := by
   rw [OracleComp.interpret_interpret]
   simp only [ProbOracleComp.interpret_query]
-  induction program using PFunctor.FreeM.induction generalizing s with
-  | pure b => rfl
-  | lift_bind q cont ih =>
-    rw [show (PFunctor.FreeM.lift q).bind cont = OracleComp.query q >>= cont from rfl,
-      OracleComp.interpret_bind, OracleComp.interpret_query, StateT.run_bind,
-      Probability.PMF.monad_bind_eq_bind, OracleComp.interpret_bind, OracleComp.interpret_query,
-      StateT.run_bind]
-    exact (PMF.pure_bind _ _).trans (ih _ _)
+  exact OracleComp.run_interpret_pure_oracle (m := PMF) (fun q => (step q : StateM σ _)) program s
 
 omit [DecidableEq Operation] in
 /-- A deterministic program against a deterministic oracle returns a point mass and keeps the

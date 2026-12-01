@@ -9514,6 +9514,7 @@ public import CslibFrontier.Computability.Complexity.Classes.TFNP.Subclasses.Spe
 public import CslibFrontier.Computability.Circuit.Rational.Executable
 public import CslibFrontier.Probability.PMF.BindFailure
 public import CslibFrontier.Crypto.Computational.Homomorphic.Circuit
+public import CslibFrontier.Foundations.Control.Monad.IsMonadHom.Pure
 public import CslibFrontier.Languages.Probabilistic.QueryCount.Iterate
 public import CslibFrontier.Crypto.Computational.GUOAccumulator
 public import CslibFrontier.Foundations.Data.Polynomial.CoeffList

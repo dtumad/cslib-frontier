@@ -29,6 +29,7 @@ import CslibFrontier.Tactic.UniformRelabel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import CslibFrontier.Foundations.Data.List.Blocks
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # The Even–Mansour cipher in the ideal-permutation model
@@ -557,16 +558,9 @@ theorem pure_evalTwoPerms {α : Type} (E π : Equiv.Perm G)
       OracleComp.interpret
         (sumHandler (fun q => PMF.pure (evalPerm E q)) (fun q => PMF.pure (evalPerm π q)))
         program := by
-  induction program with
-  | pure a => rfl
-  | liftBind q cont ih =>
-    change PMF.pure (evalTwoPerms E π (OracleComp.query q >>= cont)) =
-      OracleComp.interpret
-        (sumHandler (fun q => PMF.pure (evalPerm E q)) (fun q => PMF.pure (evalPerm π q)))
-        (OracleComp.query q >>= cont)
-    cases q <;>
-      · simp only [evalTwoPerms, interp_norm, pmf_norm, Id.run_bind]
-        exact ih _
+  refine (OracleComp.interpret_pure_oracle (m := PMF) _ program).symm.trans
+    (congrArg (fun handler => OracleComp.interpret handler program) (funext fun q => ?_))
+  cases q <;> rfl
 
 omit [AddGroup G] in
 /-- **Ideal Even–Mansour game equals lazy bidirectional two-permutation sampling**: sampling two
