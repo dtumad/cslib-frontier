@@ -11,6 +11,7 @@ public import CslibFrontier.Languages.Probabilistic.Oracle.Transcript
 public import CslibFrontier.Languages.Probabilistic.QueryCount
 
 import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
+import CslibFrontier.Languages.Probabilistic.QueryCount.Relabel
 import CslibFrontier.Tactic.SuppCases
 
 /-!
@@ -74,13 +75,9 @@ abbrev QueriesSatisfy (p : Query → Prop) (program : ProbOracleComp spec α) : 
 /-- A closed sampler makes no external query. -/
 theorem isCostBounded_sample (cost : Query → ℕ) (program : ProbComp α) :
     IsCostBounded (Sum.elim (fun _ => 0) cost) (sample (spec := spec) program) 0 := by
-  induction program using OracleComp.induction with
-  | pure a => exact .pure a 0
-  | query_bind n cont ih =>
-    have hquery : sample (spec := spec) (OracleComp.query n) = OracleComp.query (Sum.inl n) :=
-      OracleComp.substitute_query _ _
-    rw [sample_freeMBind, hquery]
-    simpa using (IsCostBounded.query (Sum.inl n)).bind fun a => ih a
+  rw [sample_eq_liftLeft]
+  exact (IsCostBounded.of_forall_cost_eq_zero (cost := fun _ => 0) (fun _ => rfl) program).mapLens
+    _ fun _ => le_rfl
 
 /-- A single external query costs its cost. -/
 theorem isCostBounded_query (cost : Query → ℕ) (q : Query) :
