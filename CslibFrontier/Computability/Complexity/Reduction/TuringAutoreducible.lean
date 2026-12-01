@@ -79,7 +79,7 @@ variable {α : Type} {encA : α ↪ List Bool} {A : Set α}
 decides `A` relative to the oracle for `A` without ever querying its own input. -/
 def PolyTimeTuringAutoreducible (encA : α ↪ List Bool) (A : Set α) : Prop :=
   ∃ program : α → WordQueryComp Unit Bool,
-    IsOraclePPTOn encA encBool (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+    IsOraclePPTOn encA encBool (fun a => OracleComp.liftRight (program a)) ∧
     (∀ a, ∀ q ∈ OracleComp.queriesWith (languageOracle (encA '' A)) (program a), q.2 ≠ encA a) ∧
     ∀ a, a ∈ A ↔ OracleComp.interpret (m := Id) (languageOracle (encA '' A)) (program a) = true
 
@@ -97,7 +97,7 @@ theorem polyTimeTuringAutoreducible_bits_iff {B : Set (List Bool)} :
     PolyTimeTuringAutoreducible encBits B ↔
       ∃ program : List Bool → WordQueryComp Unit Bool,
         IsOraclePPTOn encBits encBool
-          (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+          (fun a => OracleComp.liftRight (program a)) ∧
         (∀ a, ∀ q ∈ OracleComp.queriesWith (languageOracle B) (program a), q.2 ≠ a) ∧
         ∀ a, a ∈ B ↔ OracleComp.interpret (m := Id) (languageOracle B) (program a) = true := by
   have : encBits '' B = B := Set.image_id B
@@ -111,7 +111,7 @@ theorem polyTimeTuringAutoreducible_of_polyTimeReducible_fixedPointFree
     (hA : ∀ a, a ∈ A ↔ f a ∈ A) : PolyTimeTuringAutoreducible encA A := by
   refine ⟨fun a => (fun reply => decide (reply = [true])) <$>
     (List.take 1 <$> OracleComp.query ((), encA (f a))), ?_, fun a q hq => ?_, fun a => ?_⟩
-  · simp only [OracleComp.interpret_map, OracleComp.interpret_query]
+  · simp only [OracleComp.liftRight_map, OracleComp.liftRight_query]
     exact (IsOraclePPTOn.query_take () (hf.of_enc_eq fun _ => rfl) (limit := fun _ => 1)
       (by fun_prop)).map (by fun_prop)
   · simp only [OracleComp.queriesWith_map, OracleComp.queriesWith_query,

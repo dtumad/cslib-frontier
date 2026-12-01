@@ -41,7 +41,7 @@ theorem comp {f : β → γ} {g : α → β}
   obtain ⟨first, hfirst, hfirst_eq⟩ := hg
   obtain ⟨second, hsecond, hsecond_eq⟩ := hf
   refine ⟨fun a => first a >>= second, ?_, fun a => ?_⟩
-  · simpa only [OracleComp.interpret_bind] using hfirst.bind hsecond
+  · simpa only [OracleComp.liftRight_bind] using hfirst.bind hsecond
   · simp only [OracleComp.interpret_bind, hfirst_eq, hsecond_eq]
     rfl
 

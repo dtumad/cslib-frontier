@@ -111,7 +111,7 @@ private def fixedForger (bit : Bool) :
 private noncomputable def randomizedForger :
     ProbOracleComp (ForgerSpec Bool Bool Unit Bool) (Bool × Unit) := do
   let bit ← ProbOracleComp.sample (ProbComp.uniform Bool)
-  liftOracleForger (fixedForger bit)
+  OracleComp.liftRight (fixedForger bit)
 
 -- The mixture transport allows repeated signing and hashing. For bit=false final-message
 -- freshness fails; for bit=true it succeeds if verification does. No Nodup premise is used.
@@ -119,7 +119,7 @@ example (scheme : Scheme Unit Unit Bool Unit Bool Bool) :
     (world scheme ()).eval (worldRealize scheme () randomizedForger
       (fun verified ⟨msg, _⟩ pairs => verified && !(pairs.map Prod.fst).contains msg)) =
     (PMF.uniformOfFintype Bool).bind (fun bit =>
-      (world scheme ()).eval (worldRealize scheme () (liftOracleForger (fixedForger bit))
+      (world scheme ()).eval (worldRealize scheme () (OracleComp.liftRight (fixedForger bit))
         (fun verified ⟨msg, _⟩ pairs => verified && !(pairs.map Prod.fst).contains msg))) := by
   apply eval_worldRealize_eq_bind
   intro Store oracle s

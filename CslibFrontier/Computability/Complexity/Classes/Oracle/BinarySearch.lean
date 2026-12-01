@@ -15,6 +15,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Repla
 import CslibFrontier.Tactic.EncLen
 import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
 import Cslib.Foundations.Data.Polynomial.Monotone
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Binary search with a language oracle
@@ -79,14 +80,14 @@ code `encPair encBits encNat (u, lo + 2 ^ (j - 1))`, and keep the half selected 
   Prod.fst <$> OracleComp.iterate N (searchQuery u) (0, N)
 
 /-- A round of the search as a program with private coins and word queries. -/
-private theorem interpret_searchQuery (u : List Bool) (s : ℕ × ℕ) :
-    OracleComp.interpret ProbOracleComp.query (searchQuery u s) =
+private theorem liftRight_searchQuery (u : List Bool) (s : ℕ × ℕ) :
+    OracleComp.liftRight (searchQuery u s) =
       if s.2 = 0 then pure s else
         (fun reply => (if reply == [true] then s.1 + 2 ^ (s.2 - 1) else s.1, s.2 - 1)) <$>
           (List.take 1 <$> ProbOracleComp.query (spec := fun _ : Unit × List Bool => List Bool)
             ((), encPair encBits encNat (u, s.1 + 2 ^ (s.2 - 1)))) := by
   unfold searchQuery
-  split <;> simp [OracleComp.interpret_map, OracleComp.interpret_query]
+  split <;> rfl
 
 open Classical in
 /-- Against an oracle containing the code of `(u, k)` exactly when `k ≤ F`, a round of the search
@@ -123,22 +124,22 @@ theorem isOraclePPTOn_search {input : α ↪ List Bool} {u : α → List Bool} {
     (hu : ComputableInPolyTime u input encBits)
     (hN : ComputableInPolyTime N input encUnary) :
     IsOraclePPTOn input encNat
-      (fun a => OracleComp.interpret ProbOracleComp.query (search (u a) (N a))) := by
-  simp only [search, OracleComp.interpret_map, OracleComp.interpret_iterate]
+      (fun a => OracleComp.liftRight (search (u a) (N a))) := by
+  simp only [search, OracleComp.liftRight_map, OracleComp.liftRight_iterate]
   have hstep₀ : IsOraclePPTOn (encPair encBits (encPair encNat encUnary))
       (encPair encNat encUnary) fun pair =>
-        OracleComp.interpret ProbOracleComp.query (searchQuery pair.1 pair.2) := by
-    simp only [interpret_searchQuery]
+        OracleComp.liftRight (searchQuery pair.1 pair.2) := by
+    simp only [liftRight_searchQuery]
     exact .ite (by fun_prop)
       (ComputableInPolyTime.snd encBits (encPair encNat encUnary)).isOraclePPTOn
       (.map_with (.query_take () (by fun_prop) (by fun_prop)) (by fun_prop))
   have hpreserve (a : α) (i : ℕ) (s : ℕ × ℕ) (hi : i < N a)
       (hinv : s.2 = N a - i ∧ s.1 + 2 ^ s.2 ≤ 2 ^ N a) (next : ℕ × ℕ)
       (hnext : next ∈ OracleComp.support
-        (OracleComp.interpret ProbOracleComp.query (searchQuery (u a) s))) :
+        (OracleComp.liftRight (spec₁ := unifSpec) (searchQuery (u a) s))) :
       next.2 = N a - (i + 1) ∧ next.1 + 2 ^ next.2 ≤ 2 ^ N a := by
     obtain ⟨hs, hlo⟩ := hinv
-    rw [interpret_searchQuery, ite_eq_right (by omega), Functor.map_map] at hnext
+    rw [liftRight_searchQuery, ite_eq_right (by omega), Functor.map_map] at hnext
     obtain ⟨reply, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
     obtain ⟨j, hj⟩ : ∃ j, s.2 = j + 1 := ⟨s.2 - 1, by omega⟩
     rw [hj, pow_succ] at hlo
@@ -152,7 +153,7 @@ theorem isOraclePPTOn_search {input : α ↪ List Bool} {u : α → List Bool} {
       exact Nat.size_le.2 ((Nat.lt_add_of_pos_right (Nat.two_pow_pos _)).trans_le hinv.2)
     enc_len [encNat_apply]
   exact (IsOraclePPTOn.iterateWith_spec
-    (step := fun a s => OracleComp.interpret ProbOracleComp.query (searchQuery (u a) s))
+    (step := fun a s => OracleComp.liftRight (searchQuery (u a) s))
     hN ((ComputableInPolyTime.const 0).prod hN)
     (hstep₀.preprocess (prepare := fun pair : α × (ℕ × ℕ) => (u pair.1, pair.2)) (by fun_prop))
     (fun a i s => s.2 = N a - i ∧ s.1 + 2 ^ s.2 ≤ 2 ^ N a)

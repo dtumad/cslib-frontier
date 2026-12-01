@@ -23,6 +23,7 @@ import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Bool
 import CslibFrontier.Probability.PMF.Uniform
 import CslibFrontier.Probability.Product
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
 
 /-!
 # Classical ROM EUF-CMA for deterministic and salted hash-and-sign trapdoor signatures
@@ -260,18 +261,12 @@ and at most `q_H` direct hash queries on every execution path. -/
 
 /-- Lifting a deterministic `ROMSignature.Forger` with `CallBounded q_S q_H` preserves both
 signing and hash budgets as a `ProbOracleComp` forger. -/
-theorem probForgerCallBounded_liftOracleForger {Sig Query Digest : Type}
+private theorem probForgerCallBounded_liftRight {Sig Query Digest : Type}
     {A : ROMSignature.Forger PK M Sig Query Digest} {q_S q_H : ℕ}
     (hA : A.CallBounded q_S q_H) (coins : A.Coins) :
-    ProbForgerCallBounded (fun pk => ROMSignature.liftOracleForger (A.forge pk coins)) q_S q_H := by
+    ProbForgerCallBounded (fun pk => OracleComp.liftRight (A.forge pk coins)) q_S q_H := by
   intro pk
-  refine ⟨?_, ?_⟩
-  · exact (hA pk coins).1.interpret fun q =>
-      OracleComp.IsCostBounded.query (cost := Sum.elim (fun _ => 0) ROMSignature.signingCost)
-        (Sum.inr q)
-  · exact (hA pk coins).2.interpret fun q =>
-      OracleComp.IsCostBounded.query (cost := Sum.elim (fun _ => 0) ROMSignature.hashCost)
-        (Sum.inr q)
+  exact ⟨(hA pk coins).1.liftRight fun _ => le_rfl, (hA pk coins).2.liftRight fun _ => le_rfl⟩
 
 /-- The EUF-CMA acceptance predicate for `ROMSignature.worldGame`: the signature verifies and the
 forged message was never submitted to the signing oracle. -/
@@ -1382,7 +1377,7 @@ into a `ProbOracleComp` forger. -/
     (A : ROMSignature.Forger PK M Sig Query Digest) (coinSampler : ProbComp A.Coins)
     (pk : PK) : ProbOracleComp (ROMSignature.ForgerSpec M Query Sig Digest) (M × Sig) := do
   let coins ← ProbOracleComp.sample coinSampler
-  ROMSignature.liftOracleForger (A.forge pk coins)
+  OracleComp.liftRight (A.forge pk coins)
 
 /-- `liftForger` preserves both signing and hash call budgets. -/
 theorem probForgerCallBounded_liftForger {PK M Sig Query Digest : Type}
@@ -1393,10 +1388,10 @@ theorem probForgerCallBounded_liftForger {PK M Sig Query Digest : Type}
   refine ⟨?_, ?_⟩
   · simpa only [liftForger, zero_add] using
       (ProbOracleComp.isCostBounded_sample ROMSignature.signingCost coinSampler).bind
-        fun coins => (probForgerCallBounded_liftOracleForger hA coins pk).1
+        fun coins => (probForgerCallBounded_liftRight hA coins pk).1
   · simpa only [liftForger, zero_add] using
       (ProbOracleComp.isCostBounded_sample ROMSignature.hashCost coinSampler).bind
-        fun coins => (probForgerCallBounded_liftOracleForger hA coins pk).2
+        fun coins => (probForgerCallBounded_liftRight hA coins pk).2
 
 /-- When `A.coins = ProbComp.eval coinSampler`, `ROMSignature.eufCmaGame scheme A` equals
 `ROMSignature.worldGame scheme (liftForger A coinSampler) eufCmaAccept`. -/

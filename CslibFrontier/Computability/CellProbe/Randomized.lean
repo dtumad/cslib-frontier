@@ -124,7 +124,7 @@ variable {S S' w : ℕ} {α β : Type}
 
 /-- Embed a deterministic `ProbeTree` into `RandProbeTree` with zero coin draws. -/
 @[expose] def ofProbeTree (t : ProbeTree S w α) : RandProbeTree S w α :=
-  OracleComp.interpret ProbOracleComp.query t
+  OracleComp.liftRight t
 
 /-- Joint distribution of `((result, postMem), probeCount)` executed from pre-memory `m`, charging
 `0` probes for private coin samples (`.inl n`) and `1` probe per cell read/write (`.inr q`). -/

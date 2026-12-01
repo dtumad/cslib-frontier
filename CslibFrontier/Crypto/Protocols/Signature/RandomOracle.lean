@@ -15,6 +15,7 @@ public import CslibFrontier.Languages.Probabilistic.Sum
 public import Cslib.Probability.PMF
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
+import CslibFrontier.Languages.Probabilistic.Oracle.Norm
 
 /-!
 # Signatures in the random-oracle model
@@ -35,10 +36,10 @@ and hash calls are counted separately (`Forger.CallBounded`), as security bounds
 differently.
 
 The shared interactive execution core (`world`, `logSigning`, `runLoggedForger`, `liftVerify`,
-`liftOracleForger`, `worldRealize`, `worldGame`) realizes the forger's signing/hash interface and
+`worldRealize`, `worldGame`) realizes the forger's signing/hash interface and
 the verifier's hash interface inside a single `Cslib.Interactive.World` whose state is the shared
 random-oracle cache `List (Query × Digest)`, with local signing-pair logging `List (M × Sig)`.
-Projecting the pair log recovers `handler` (`runWith_world_runLoggedForger_liftOracleForger`), and
+Projecting the pair log recovers `handler` (`runWith_world_runLoggedForger_liftRight`), and
 specializing the post-verification acceptance predicate yields:
 
 * `eufCmaGame`, which gates only the final forged message `msg` by `FreshOutputsOnFinalMessage`,
@@ -69,7 +70,6 @@ its forgery experiments are instances of `worldGame`.
   `Cslib.Crypto.Protocols.ROMSignature.logSigning`,
   `Cslib.Crypto.Protocols.ROMSignature.runLoggedForger`,
   `Cslib.Crypto.Protocols.ROMSignature.liftVerify`,
-  `Cslib.Crypto.Protocols.ROMSignature.liftOracleForger`,
   `Cslib.Crypto.Protocols.ROMSignature.worldRealize`,
   `Cslib.Crypto.Protocols.ROMSignature.worldGame`: shared `Cslib.Interactive.World` execution core.
 * `Cslib.Crypto.Protocols.ROMSignature.eufCmaGame`,
@@ -94,10 +94,9 @@ its forgery experiments are instances of `worldGame`.
   lookup, monotonicity, growth bounds, and deterministic replay for `oracle`.
 * `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftProver`,
   `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftVerify`,
-  `Cslib.Crypto.Protocols.ROMSignature.runWith_world_runLoggedForger_liftOracleForger`,
-  `Cslib.Crypto.Protocols.ROMSignature.eval_world_worldRealize`,
-  `Cslib.Crypto.Protocols.ROMSignature.eval_world_worldRealize_liftOracleForger`: exact execution
-  equivalences for the `Interactive.World` core.
+  `Cslib.Crypto.Protocols.ROMSignature.runWith_world_runLoggedForger_liftRight`,
+  `Cslib.Crypto.Protocols.ROMSignature.eval_world_worldRealize`: exact execution equivalences for
+  the `Interactive.World` core.
 * `Cslib.Crypto.Protocols.ROMSignature.eufCmaGame_eq_worldGame`,
   `Cslib.Crypto.Protocols.ROMSignature.sufCma0Game_eq_ufCma0Game`: shared-world characterizations of
   the signature games.
@@ -355,12 +354,6 @@ def liftVerify {α : Type} (prog : OracleComp (fun _ : Query => Digest) α) :
     ProbOracleComp.query
       (spec := ForgerSpec M Query Sig Digest ⊕ₒ (fun _ : Query => Digest)) (.inr x)) prog
 
-/-- Embed a deterministic `OracleComp` forger program into `ProbOracleComp`. -/
-def liftOracleForger {α : Type}
-    (prog : OracleComp (ForgerSpec M Query Sig Digest) α) :
-    ProbOracleComp (ForgerSpec M Query Sig Digest) α :=
-  interpret (fun q => ProbOracleComp.query (spec := ForgerSpec M Query Sig Digest) q) prog
-
 /-- Shared interactive execution core in `world scheme sk`: run a `ProbOracleComp` forger with
 signing-pair logging, then run `scheme.verify pk` on the candidate forgery in the same
 random-oracle world, and judge the outcome with `accept verified msig pairs`. -/
@@ -407,25 +400,24 @@ theorem runWith_world_liftVerify (scheme : Scheme PK SK M Sig Query Digest) (sk 
   congr 2 with x s : 2
   simp [world, sumHandler]
 
-/-- Running `runLoggedForger (liftOracleForger prog)` against `forgerWorldImpl scheme sk` and
+/-- Running `runLoggedForger (OracleComp.liftRight prog)` against `forgerWorldImpl scheme sk` and
 projecting the logged `(message, signature)` pairs to their first components reproduces
 `handler scheme sk`. -/
-theorem runWith_world_runLoggedForger_liftOracleForger
+theorem runWith_world_runLoggedForger_liftRight
     (scheme : Scheme PK SK M Sig Query Digest) (sk : SK)
     (prog : OracleComp (ForgerSpec M Query Sig Digest) (M × Sig))
     (cache : List (Query × Digest)) :
     (ProbOracleComp.runWith (forgerWorldImpl scheme sk)
-      (runLoggedForger (liftOracleForger prog)) cache).map
+      (runLoggedForger (OracleComp.liftRight prog)) cache).map
         (fun ⟨⟨msig, pairs⟩, cache'⟩ => (msig, (cache', pairs.map Prod.fst))) =
     (interpret (handler scheme sk) prog).run (cache, []) := by
-  rw [runLoggedForger, ProbOracleComp.runWith_run_interpret, PMF.map_comp, liftOracleForger,
-    ProbOracleComp.runWith_interpret]
+  rw [runLoggedForger, ProbOracleComp.runWith_run_interpret, PMF.map_comp,
+    ProbOracleComp.runWith_liftRight]
   rw [OracleComp.runWith_eq_run_interpret]
   refine OracleComp.run_interpret_map_state (oracle' := handler scheme sk)
     (represent := fun (state : List (M × Sig) × List (Query × Digest)) =>
       (state.2, state.1.map Prod.fst)) (step := fun q ⟨pairs, curCache⟩ => ?_) (program := prog)
     (s := ([], cache))
-  rw [ProbOracleComp.runWith_query]
   cases q <;> simp [logSigning, handler, forgerWorldImpl, sumHandler, StateT.run, PMF.map,
     Function.comp_def]
 
@@ -448,20 +440,6 @@ theorem eval_world_worldRealize
   refine PMF.bind_congr_on_support _ _ _ fun verified _ => ?_
   rw [ProbOracleComp.runWith_pure, PMF.pure_map]
   rfl
-
-/-- Evaluating `worldRealize` on a lifted deterministic `OracleComp` forger in `world scheme sk`
-matches running `logSigning` + `forgerWorldImpl` and then `scheme.verify` on the resulting cache. -/
-theorem eval_world_worldRealize_liftOracleForger
-    (scheme : Scheme PK SK M Sig Query Digest) (pk : PK) (sk : SK)
-    (prog : OracleComp (ForgerSpec M Query Sig Digest) (M × Sig))
-    (accept : Bool → M × Sig → List (M × Sig) → Bool) :
-    (world scheme sk).eval (worldRealize scheme pk (liftOracleForger prog) accept) = (do
-      let ((msig, pairs), cache) ←
-        ProbOracleComp.runWith (forgerWorldImpl scheme sk)
-          (runLoggedForger (liftOracleForger prog)) []
-      let verified ← (interpret (oracle Digest) (scheme.verify pk msig.1 msig.2)).run cache
-      return accept verified.1 msig pairs) :=
-  eval_world_worldRealize scheme pk sk (liftOracleForger prog) accept
 
 /-! ### Security games (`eufCmaGame`, `ufCma0Game`, `sufCmaGame`) -/
 
@@ -486,13 +464,12 @@ theorem eufCmaGame_eq_worldGame [DecidableEq M]
       let keys ← scheme.keyGen
       let s ← forger.coins
       Interactive.World.eval (world scheme keys.2)
-        (worldRealize scheme keys.1 (liftOracleForger (forger.forge keys.1 s))
+        (worldRealize scheme keys.1 (OracleComp.liftRight (forger.forge keys.1 s))
           (fun verified ⟨msg, _⟩ pairs => verified && !(pairs.map Prod.fst).contains msg))) := by
   unfold eufCmaGame
   refine PMF.bind_congr_on_support _ _ _ fun keys _ => ?_
   refine PMF.bind_congr_on_support _ _ _ fun s _ => ?_
-  rw [eval_world_worldRealize_liftOracleForger,
-    ← runWith_world_runLoggedForger_liftOracleForger]
+  rw [eval_world_worldRealize, ← runWith_world_runLoggedForger_liftRight]
   simp only [PMF.monad_bind_eq_bind, PMF.bind_map]
   rfl
 
@@ -503,7 +480,7 @@ noncomputable def ufCma0Game (scheme : Scheme PK SK M Sig Query Digest)
   let keys ← scheme.keyGen
   let s ← forger.coins
   Interactive.World.eval (world scheme keys.2)
-    (worldRealize scheme keys.1 (liftOracleForger (forger.forge keys.1 s))
+    (worldRealize scheme keys.1 (OracleComp.liftRight (forger.forge keys.1 s))
       (fun verified _ pairs => verified && pairs.isEmpty))
 
 /-- Strong (fresh-pair) existential unforgeability under chosen-message attack (`sufCmaGame`):
@@ -515,7 +492,7 @@ noncomputable def sufCmaGame [DecidableEq M] [DecidableEq Sig]
   let keys ← scheme.keyGen
   let s ← forger.coins
   Interactive.World.eval (world scheme keys.2)
-    (worldRealize scheme keys.1 (liftOracleForger (forger.forge keys.1 s))
+    (worldRealize scheme keys.1 (OracleComp.liftRight (forger.forge keys.1 s))
       (fun verified msig pairs => verified && !pairs.contains msig))
 
 /-- Key-only strong existential unforgeability (`sufCma0Game`): the forger wins when its candidate
@@ -527,7 +504,7 @@ noncomputable def sufCma0Game [DecidableEq M] [DecidableEq Sig]
   let keys ← scheme.keyGen
   let s ← forger.coins
   Interactive.World.eval (world scheme keys.2)
-    (worldRealize scheme keys.1 (liftOracleForger (forger.forge keys.1 s))
+    (worldRealize scheme keys.1 (OracleComp.liftRight (forger.forge keys.1 s))
       (fun verified msig pairs => verified && !pairs.contains msig && pairs.isEmpty))
 
 /-- Key-only strong unforgeability `sufCma0Game` coincides with `ufCma0Game` because an empty

@@ -92,7 +92,7 @@ def ComputableInExpTimeWithOracle (A : Set (List Bool)) (f : α → β) (input :
     (output : β ↪ List Bool) : Prop :=
   ∃ program : α → WordQueryComp Unit β,
     IsOracleExpTimeOn input output
-        (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+        (fun a => OracleComp.liftRight (program a)) ∧
       ∀ a, OracleComp.interpret (m := Id) (languageOracle A) (program a) = f a
 
 /-- **Polynomial time relative to `A` is exponential time relative to `A`.** -/

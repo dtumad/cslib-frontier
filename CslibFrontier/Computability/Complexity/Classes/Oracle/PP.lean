@@ -34,6 +34,7 @@ import CslibFrontier.Computability.Probabilistic.Oracle.Substitution
 import Mathlib.Data.Nat.Bitwise
 import Cslib.Foundations.Data.Polynomial.Monotone
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Polynomial time with a `PP` oracle
@@ -226,20 +227,20 @@ theorem PWithSharpPOracle_subset_PWithPPOracle : PWithSharpPOracle enc ⊆ PWith
       (ComputableInPolyTime.binary_testBit (ComputableInPolyTime.snd encBits encNat)
         hindex).of_enc_eq fun _ => (encBool_apply _).symm
     have hG : IsOraclePPTOn encBits encBits (fun w : List Bool =>
-        OracleComp.interpret ProbOracleComp.query (bitQuery r ((), w))) := by
-      simp only [bitQuery, OracleComp.interpret_map]
+        OracleComp.liftRight (bitQuery r ((), w))) := by
+      simp only [bitQuery, OracleComp.liftRight_map]
       exact (isOraclePPTOn_search (u := undelimit) (N := fun w => r.eval w.length + 1)
         (by fun_prop) (by fun_prop)).map_with hlast
     have h := hcert.interpret_preprocess_open' (operationEncoding := encFinEnum Unit)
-      (handler := fun _ q => OracleComp.interpret ProbOracleComp.query (bitQuery r q))
+      (handler := fun _ q => OracleComp.liftRight (bitQuery r q))
       (prepare := id) (resources := fun _ _ => 1) ComputableInPolyTime.id'
       (hG.preprocess (prepare := fun pair : α × (Unit × List Bool) => pair.2.2) (by fun_prop))
       (ComputableInPolyTime.const 1) fun _ _ reply hreply => by
-        rw [bitQuery, OracleComp.interpret_map] at hreply
+        rw [bitQuery, OracleComp.liftRight_map] at hreply
         obtain ⟨lo, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hreply
         simp
     convert h using 2 with a
-    simp only [id, OracleComp.interpret_interpret, ProbOracleComp.interpret_query]
+    simp only [id, OracleComp.liftRight_interpret, OracleComp.interpret_sumHandler_liftRight]
   · -- the bits answered by the handler
     let A' : Set (List Bool) :=
       {w | OracleComp.interpret (m := Id) (languageOracle A) (bitQuery r ((), w)) = [true]}

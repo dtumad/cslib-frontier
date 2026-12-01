@@ -167,9 +167,9 @@ private theorem eufCmaGame_wordDetScheme_eq_worldGame (sys : WordTrapdoorPreimag
           (fun q s =>
             (ProbOracleComp.runWith (ROMSignature.forgerWorldImpl (wordDetScheme sys n) skW)
               ((ROMSignature.logSigning q).run s.1) s.2).map fun ((a, b), c) => (a, b, c))
-          (ROMSignature.liftOracleForger (A.forge pk coins)) ([], [])) =
+          (OracleComp.liftRight (A.forge pk coins)) ([], [])) =
       OracleComp.runWith innerL (A.forge pk coins) ([], []) := by
-    rw [oracleRunWith_liftOracleForger]
+    rw [ProbOracleComp.runWith_liftRight]
   have hR_eq :
       (ProbOracleComp.runWith
           (fun q s =>
@@ -328,8 +328,8 @@ private theorem eval_detPSDistinguisher_of_oracle
   have hreplayW (coins : List Bool) :
       ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
         c d keyC keyD (n, pk, coins) =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) (progW coins) :=
-    ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins)
+      OracleComp.liftRight (progW coins) :=
+    ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins)
   unfold detPSDistinguisherWord detPSDistinguisher
   rw [ProbOracleComp.run_bind, ProbOracleComp.run_sample, ProbComp.eval_bind]
   rw [ProbOracleComp.run_bind, ProbComp.eval_bind, eval_run_run_interpret]
@@ -377,9 +377,7 @@ private theorem eval_detPSDistinguisher_of_oracle
         (ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
           c d keyC keyD (n, pk, coins))).run ([], [])).run (fun _ => O_w)) =
       OracleComp.runWith stepL (progW coins) ([], []) := by
-    rw [hreplayW, eval_run_run_interpret, ProbOracleComp.runWith_interpret]
-    congr 1 with q st : 2
-    rw [ProbOracleComp.runWith_query]
+    rw [hreplayW, eval_run_run_interpret, ProbOracleComp.runWith_liftRight]
   have hR_prog :
       ProbOracleComp.runWith midR
         ((OracleComp.interpret adaptHandler
@@ -737,8 +735,8 @@ private theorem eval_detPSOneDistinguisher_of_oracle
   have hreplayW (coins : List Bool) :
       ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
         c d keyC keyD (n, pk, coins) =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) (progW coins) :=
-    ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins)
+      OracleComp.liftRight (progW coins) :=
+    ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins)
   unfold detPSOneDistinguisherWord detPSOneDistinguisher
   rw [ProbOracleComp.run_bind, ProbOracleComp.run_bind, ProbOracleComp.run_map,
     ProbOracleComp.run_query, ProbOracleComp.run_query, ProbComp.eval_bind, ProbComp.eval_bind,
@@ -823,9 +821,7 @@ private theorem eval_detPSOneDistinguisher_of_oracle
         (ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
           c d keyC keyD (n, pk, coins))).run ([], ([], 0))) =
       OracleComp.runWith stepL (progW coins) ([], ([], 0)) := by
-    rw [ProbOracleComp.eval_run_interpret_eq_runWith, hreplayW, ProbOracleComp.runWith_interpret]
-    congr 1 with q st : 2
-    rw [ProbOracleComp.runWith_query]
+    rw [ProbOracleComp.eval_run_interpret_eq_runWith, hreplayW, ProbOracleComp.runWith_liftRight]
   have hR_prog :
       ProbOracleComp.runWith midR
         ((OracleComp.interpret adaptHandler
@@ -1285,8 +1281,8 @@ private theorem eval_wordTargetGame_detInverterWord_eq
   have hreplayW (pk coins : List Bool) :
       ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
         c d keyC keyD (n, pk, coins) =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) (progW pk coins) :=
-    ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins)
+      OracleComp.liftRight (progW pk coins) :=
+    ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins)
   simp only [wordTargetGame, Signature.targetExperiment, TrapdoorPreimageSystem.toRawScheme,
     detInverterWord, detInverter, ProbComp.eval_bind, ProbComp.eval_pure]
   change ((ProbComp.eval (sys.keyGen n)).bind _) = ((ProbComp.eval (sys.keyGen n)).bind _)
@@ -1344,9 +1340,7 @@ private theorem eval_wordTargetGame_detInverterWord_eq
         (ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
           c d keyC keyD (n, pk, coins))).run ([], 0)) =
       OracleComp.runWith stepL (progW pk coins) ([], 0) := by
-    rw [ProbOracleComp.eval_run_interpret_eq_runWith, hreplayW, ProbOracleComp.runWith_interpret]
-    congr 1 with q st : 2
-    rw [ProbOracleComp.runWith_query]
+    rw [ProbOracleComp.eval_run_interpret_eq_runWith, hreplayW, ProbOracleComp.runWith_liftRight]
   have hR_prog :
       ProbOracleComp.runWith midR
         ((OracleComp.interpret adaptHandler

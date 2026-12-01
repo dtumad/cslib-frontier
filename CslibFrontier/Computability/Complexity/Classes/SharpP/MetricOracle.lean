@@ -89,7 +89,7 @@ theorem MetricReducible.polyTimeOracleProgram {f : α → Y} {g : β → ℕ}
     hpost.comp ((ComputableInPolyTime.fst _ _).prod
       (ComputableInPolyTime.bitsToNat.comp (.snd _ _)))
   refine ⟨fun a => (fun bits => post (a, ofBits bits)) <$> readBitsProgram req count a,
-    by simpa only [OracleComp.interpret_map] using
+    by simpa only [OracleComp.liftRight_map] using
       (isOraclePPTOn_readBitsProgram hreq hcount).map_with hpost',
     fun A hA => funext fun a => ?_⟩
   rw [OracleComp.interpret_map, interpret_readBitsProgram, hfg a]

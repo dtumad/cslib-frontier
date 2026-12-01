@@ -951,7 +951,7 @@ noncomputable def conditionalWalkOracleStep (R : SelfReducible enc W)
     (countProg : α → WordQueryComp Unit ℕ) (fuel : ℕ)
     (s : ConditionalWalkState α) : WordOracleComp Unit (ConditionalWalkState α) :=
   if s.active && decide (0 < s.countVal) then do
-    let c₁ ← OracleComp.interpret ProbOracleComp.query (countProg (R.child s.node true))
+    let c₁ ← OracleComp.liftRight (countProg (R.child s.node true))
     let ro ← ProbOracleComp.sample (sampleUniformIntervalRetry s.countVal fuel)
     return R.advanceConditionalState s c₁ ro
   else pure s
@@ -961,20 +961,11 @@ iterates `conditionalWalkOracleStep` for `R.len x` steps with per-step budget `q
 noncomputable def boundedConditionalOracleSample (R : SelfReducible enc W)
     (countProg : α → WordQueryComp Unit ℕ) (x : α) (q : ℕ) :
     WordOracleComp Unit (Option (List Bool)) := do
-  let c ← OracleComp.interpret ProbOracleComp.query (countProg x)
+  let c ← OracleComp.liftRight (countProg x)
   let fuel := q + R.len x
   R.finishConditionalWalk <$>
     OracleComp.iterate (R.len x) (R.conditionalWalkOracleStep countProg fuel)
       ⟨x, c, [], decide (0 < c)⟩
-
-private theorem interpret_sumHandler_query_pure {β : Type}
-    (answer : Unit × List Bool → List Bool) (w : WordQueryComp Unit β) :
-    OracleComp.interpret (OracleComp.sumHandler ProbComp.unifFin (fun req => pure (answer req)))
-      (OracleComp.interpret ProbOracleComp.query w) =
-      pure (OracleComp.interpret (m := Id) answer w) := by
-  rw [OracleComp.interpret_interpret]
-  simp only [ProbOracleComp.interpret_query]
-  exact OracleComp.interpret_pure_oracle answer w
 
 /-- Interpreting `boundedConditionalOracleSample` against a deterministic word handler `answer`
 produces the exact same `ProbComp` as `boundedConditionalSample` with counter
@@ -995,15 +986,16 @@ theorem interpret_boundedConditionalOracleSample (R : SelfReducible enc W)
     intro fuel s
     unfold conditionalWalkOracleStep conditionalWalkStep
     split_ifs
-    · rw [OracleComp.interpret_bind, interpret_sumHandler_query_pure, pure_bind,
-        OracleComp.interpret_bind]
+    · rw [OracleComp.interpret_bind, OracleComp.interpret_sumHandler_liftRight,
+        OracleComp.interpret_pure_oracle, pure_bind, OracleComp.interpret_bind]
       simp only [handler, ProbOracleComp.interpret_sample,
         OracleComp.interpret_pure, bind_pure_comp]
       exact congrArg _ (ProbComp.interpret_unifFin _)
     · rfl
   simp only [boundedConditionalOracleSample, boundedConditionalSample]
-  rw [OracleComp.interpret_bind, interpret_sumHandler_query_pure, pure_bind,
-    OracleComp.interpret_map, OracleComp.interpret_iterate]
+  rw [OracleComp.interpret_bind, OracleComp.interpret_sumHandler_liftRight,
+    OracleComp.interpret_pure_oracle, pure_bind, OracleComp.interpret_map,
+    OracleComp.interpret_iterate]
   dsimp only [handler] at hstep
   simp_rw [hstep]
   rfl
@@ -1035,7 +1027,7 @@ open ComputableInPolyTime in
 private theorem isOraclePPTOn_conditionalWalkOracleStep (R : SelfReducible enc W)
     {countProg : α → WordQueryComp Unit ℕ}
     (hcount : IsOraclePPTOn enc encNat
-      (fun y => OracleComp.interpret ProbOracleComp.query (countProg y))) :
+      (fun y => OracleComp.liftRight (countProg y))) :
     IsOraclePPTOn (encPair (encPair enc encUnary) (encConditionalWalkState enc))
       (encConditionalWalkState enc)
       (fun pair => R.conditionalWalkOracleStep countProg (pair.1.2 + R.len pair.1.1) pair.2) := by
@@ -1043,7 +1035,7 @@ private theorem isOraclePPTOn_conditionalWalkOracleStep (R : SelfReducible enc W
   let ES := encPair E (encConditionalWalkState enc)
   have hc1 : IsOraclePPTOn ES encNat
       (fun pair =>
-        OracleComp.interpret ProbOracleComp.query (countProg (R.child pair.2.node true))) :=
+        OracleComp.liftRight (countProg (R.child pair.2.node true))) :=
     hcount.preprocess (R.child_polytime.comp (by fun_prop : ComputableInPolyTime
       (fun pair : (α × ℕ) × ConditionalWalkState α => (pair.2.node, true))
       ES (encPair enc encBool)))
@@ -1075,14 +1067,14 @@ PPT counter program `countProg`. -/
 theorem isOraclePPTOn_boundedConditionalOracleSample (R : SelfReducible enc W)
     {countProg : α → WordQueryComp Unit ℕ}
     (hcount : IsOraclePPTOn enc encNat
-      (fun y => OracleComp.interpret ProbOracleComp.query (countProg y))) :
+      (fun y => OracleComp.liftRight (countProg y))) :
     IsOraclePPTOn (encPair enc encUnary) (encOption encBits)
       (Function.uncurry (R.boundedConditionalOracleSample countProg)) := by
   let E := encPair enc encUnary
   let EC := encPair E encNat
   obtain ⟨cC, dC, hlen_run⟩ := hcount.length_le
   have hcount_len : ∀ y, ∀ res ∈ OracleComp.support
-      (OracleComp.interpret ProbOracleComp.query (countProg y)),
+      (OracleComp.liftRight (spec₁ := unifSpec) (countProg y)),
       (encNat res).length ≤ cC * ((enc y).length + 1) ^ dC := by
     intro y res hres
     obtain ⟨State, oracle, s, s', hrun⟩ :=
@@ -1144,7 +1136,7 @@ theorem isOraclePPTOn_boundedConditionalOracleSample (R : SelfReducible enc W)
       (fun pc i st hi hinv => R.conditionalWalkInv_length_le hi (hlenL pc.1.1) hinv)
     exact hit.1.map R.computableInPolyTime_finishConditionalWalk
   have hroot : IsOraclePPTOn (encPair enc encUnary) encNat
-      (fun p : α × ℕ => OracleComp.interpret ProbOracleComp.query (countProg p.1)) :=
+      (fun p : α × ℕ => OracleComp.liftRight (countProg p.1)) :=
     hcount.preprocess (fst enc encUnary)
   exact (hroot.bind_with (second := fun (p : α × ℕ) (c : ℕ) =>
       R.finishConditionalWalk <$>

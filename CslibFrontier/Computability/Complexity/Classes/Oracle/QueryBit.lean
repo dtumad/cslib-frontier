@@ -13,6 +13,7 @@ public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Un
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Basic
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Reading bits from an oracle language
@@ -69,8 +70,8 @@ buffer and one bit of the reply is read. -/
 theorem isOraclePPTOn_queryBit {req : α → List Bool} {input : α ↪ List Bool}
     (hreq : ComputableInPolyTime req input encBits) :
     IsOraclePPTOn input encBool
-      (fun a => OracleComp.interpret ProbOracleComp.query (queryBit (req a))) := by
-  simp only [queryBit, OracleComp.interpret_map, OracleComp.interpret_query]
+      (fun a => OracleComp.liftRight (queryBit (req a))) := by
+  simp only [queryBit, OracleComp.liftRight_map, OracleComp.liftRight_query]
   exact (IsOraclePPTOn.query_take () hreq (limit := fun _ => 1)
     (ComputableInPolyTime.const 1)).map
     (ComputableInPolyTime.id'.decide_eq' (ComputableInPolyTime.const [true]))
@@ -105,23 +106,23 @@ theorem isOraclePPTOn_readBitsProgram {encA : α ↪ List Bool} {req : α → �
     (hreq : ComputableInPolyTime (fun p : α × ℕ => req p.1 p.2) (encPair encA encUnary) encBits)
     (hcount : ComputableInPolyTime count encA encUnary) :
     IsOraclePPTOn encA encBits
-      (fun a => OracleComp.interpret ProbOracleComp.query (readBitsProgram req count a)) := by
+      (fun a => OracleComp.liftRight (readBitsProgram req count a)) := by
   have hstep : IsOraclePPTOn (encPair encA encBits) encBits
-      (fun pair => OracleComp.interpret ProbOracleComp.query (readBitStep req pair.1 pair.2)) :=
+      (fun pair => OracleComp.liftRight (readBitStep req pair.1 pair.2)) :=
     ((isOraclePPTOn_queryBit (hreq.comp ((fst encA encBits).prod
       (length_bits.comp (snd encA encBits))))).map_with
       (f := fun (pair : α × List Bool) (b : Bool) => pair.2 ++ [b])
       (bitsAppend ((fst _ _).snd') (bitsCons (snd _ _) (const [])))).congr
-      fun _ _ _ _ => by simp only [readBitStep, OracleComp.interpret_map, Function.comp_apply]
+      fun _ _ _ _ => by simp only [readBitStep, OracleComp.liftRight_map, Function.comp_apply]
   have hit := IsOraclePPTOn.iterateWith_spec (input := encA) (stateEncoding := encBits)
     (count := count) (initial := fun _ => []) (step := fun a s =>
-      OracleComp.interpret ProbOracleComp.query (readBitStep req a s))
+      OracleComp.liftRight (readBitStep req a s))
     hcount (by fun_prop) hstep (fun _ i s => s.length = i) (fun _ => rfl)
     (fun _ _ _ _ hs _ hnext => by
-      simp only [readBitStep, OracleComp.interpret_map] at hnext
+      simp only [readBitStep, OracleComp.liftRight_map] at hnext
       obtain ⟨_, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
       simp [hs])
     hcount.polyBounded fun _ _ _ hi hs => by simpa [hs] using hi
-  simpa only [readBitsProgram, OracleComp.interpret_iterate] using hit.1
+  simpa only [readBitsProgram, OracleComp.liftRight_iterate] using hit.1
 
 end Cslib.Complexity

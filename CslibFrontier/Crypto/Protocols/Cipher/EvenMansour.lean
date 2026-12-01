@@ -30,6 +30,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import CslibFrontier.Foundations.Data.List.Blocks
 import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
 
 /-!
 # The Even–Mansour cipher in the ideal-permutation model
@@ -1787,9 +1788,8 @@ query budgets. -/
 theorem IsProbCallBounded.of_isCallBounded {α : Type}
     {program : OracleComp (EvenMansourSpec G) α} {Q_e Q_π : ℕ}
     (h : IsCallBounded program Q_e Q_π) :
-    IsProbCallBounded (OracleComp.interpret (fun q => ProbOracleComp.query q) program) Q_e Q_π :=
-  ⟨ProbOracleComp.isCostBounded_interpret_query h.1,
-   ProbOracleComp.isCostBounded_interpret_query h.2⟩
+    IsProbCallBounded (OracleComp.liftRight program) Q_e Q_π :=
+  ⟨h.1.liftRight fun _ => le_rfl, h.2.liftRight fun _ => le_rfl⟩
 
 omit [AddGroup G] [Fintype G] [DecidableEq G] in
 /-- Any randomized program making at most `Q` total external queries satisfies

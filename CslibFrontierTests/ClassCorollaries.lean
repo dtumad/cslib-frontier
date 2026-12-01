@@ -103,7 +103,7 @@ example {α : Type} (enc : α ↪ List Bool) :
 
 /-- Binary search on the codes of a word, with one round more than its length, is strict oracle
 PPT. -/
-example : IsOraclePPTOn encBits encNat (fun w => OracleComp.interpret ProbOracleComp.query
+example : IsOraclePPTOn encBits encNat (fun w => OracleComp.liftRight
     (BinarySearch.search w (w.length + 1))) :=
   BinarySearch.isOraclePPTOn_search .id' (by fun_prop)
 
