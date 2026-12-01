@@ -19,10 +19,10 @@ uniform sampling on the left; a forger calling a signer and a hash function, and
 verifier oracles of an interactive protocol, are others.
 
 `OracleComp.sumHandler left right` answers the two kinds of call with handlers in the same monad,
-and `OracleComp.liftLeft` and `OracleComp.liftRight` embed a program over one side. The two
-embeddings relabel a program along the injections of the summands, which are lenses
-(`OracleSpec.inlLens`, `OracleSpec.inrLens`), so their sequencing and mapping laws are those of
-`PFunctor.FreeM.mapLens`.
+and `OracleComp.liftLeft` and `OracleComp.liftRight` embed a program over one side. The
+polynomial functor of `spec₁ ⊕ₒ spec₂` is the sum of the polynomial functors of `spec₁` and
+`spec₂`, and the two embeddings relabel a program along the injections `PFunctor.Lens.inl` and
+`PFunctor.Lens.inr`, so their sequencing and mapping laws are those of `PFunctor.FreeM.mapLens`.
 Interpreting an embedded program uses only the corresponding handler
 (`interpret_sumHandler_liftLeft`).
 
@@ -31,8 +31,6 @@ Interpreting an embedded program uses only the corresponding handler
 * `Cslib.OracleSpec.sum`, notation `spec₁ ⊕ₒ spec₂`: the disjoint sum of two interfaces.
 * `Cslib.OracleSpec.empty`: the interface without queries.
 * `Cslib.OracleComp.sumHandler`: answer the two sides with separate handlers.
-* `Cslib.OracleSpec.inlLens`, `Cslib.OracleSpec.inrLens`: the injections of the summands, as
-  lenses.
 * `Cslib.OracleComp.liftLeft`, `Cslib.OracleComp.liftRight`: embed a program over one side.
 
 ## Main results
@@ -60,32 +58,19 @@ universe u₁ u₂ u₃ v w w' x
 /-- The disjoint sum of two interfaces: a query of either, answered as there.
 
 The query types may live in independent universes. The response types share one universe because
-Lean does not coerce type terms into a maximum universe without changing their carriers. -/
+Lean does not coerce type terms into a maximum universe without changing their carriers.
+
+It is defined with `Sum.rec`, as the sum of two polynomial functors is, so the polynomial functor
+of `spec₁ ⊕ₒ spec₂` is `⟨ι₁, spec₁⟩ + ⟨ι₂, spec₂⟩` by definition. -/
 abbrev OracleSpec.sum {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
-    (spec₂ : OracleSpec.{u₂, v} ι₂) : OracleSpec.{max u₁ u₂, v} (ι₁ ⊕ ι₂)
-  | .inl q => spec₁ q
-  | .inr q => spec₂ q
+    (spec₂ : OracleSpec.{u₂, v} ι₂) : OracleSpec.{max u₁ u₂, v} (ι₁ ⊕ ι₂) :=
+  @Sum.rec ι₁ ι₂ (fun _ => Type v) spec₁ spec₂
 
 @[inherit_doc] scoped infixr:65 " ⊕ₒ " => OracleSpec.sum
 
 /-- The interface without queries, for a party that uses no oracle. -/
 abbrev OracleSpec.empty : OracleSpec.{0, v} Empty := fun q => q.elim
 
-/-- The left injection of an interface into a sum, as a lens: a left query is the same query of
-the sum, and its reply comes back unchanged.
-
-This is `PFunctor.Lens.inl` for the two interfaces. It is stated for `spec₁ ⊕ₒ spec₂` because
-that sum is defined by pattern matching, so its polynomial functor and the sum of the two
-polynomial functors agree only after both are unfolded. It is reducible, so that a query of an
-embedded program is seen as `Sum.inl q`. -/
-abbrev OracleSpec.inlLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
-    (spec₂ : OracleSpec.{u₂, v} ι₂) : PFunctor.Lens ⟨ι₁, spec₁⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
-  ⟨Sum.inl, fun _ => id⟩
-
-/-- The right injection of an interface into a sum, as a lens; see `OracleSpec.inlLens`. -/
-abbrev OracleSpec.inrLens {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
-    (spec₂ : OracleSpec.{u₂, v} ι₂) : PFunctor.Lens ⟨ι₂, spec₂⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
-  ⟨Sum.inr, fun _ => id⟩
 
 namespace OracleComp
 
@@ -131,12 +116,12 @@ theorem mapLens_eq_substitute {ι : Type u₁} {κ : Type u₂} {spec : OracleSp
 /-- A program over the left interface, as a program over the sum: the program relabelled along
 the left injection. -/
 def liftLeft (program : OracleComp spec₁ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  program.mapLens (OracleSpec.inlLens spec₁ spec₂)
+  program.mapLens (PFunctor.Lens.inl (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
 
 /-- A program over the right interface, as a program over the sum: the program relabelled along
 the right injection. -/
 def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  program.mapLens (OracleSpec.inrLens spec₁ spec₂)
+  program.mapLens (PFunctor.Lens.inr (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
 
 /-- Embedding on the left replaces each query by the same query of the sum. -/
 theorem liftLeft_eq_substitute (program : OracleComp spec₁ α) :
@@ -225,25 +210,22 @@ section HandlerSemantics
 variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
   {spec₂ : OracleSpec.{u₂, v} ι₂} {α : Type w}
 
-variable {m : Type v → Type x} [Monad m] [LawfulMonad m]
+variable {m : Type v → Type x} [Monad m]
 
 /-- An embedded left program uses only the left handler. -/
 @[simp] theorem interpret_sumHandler_liftLeft (left : (q : ι₁) → m (spec₁ q))
     (right : (q : ι₂) → m (spec₂ q)) {γ : Type v} (program : OracleComp spec₁ γ) :
     interpret (sumHandler left right) (liftLeft program) = interpret left program :=
-  (PFunctor.FreeM.liftM_mapLens (OracleSpec.inlLens spec₁ spec₂) (sumHandler left right)
-    program).trans
-    (congrArg (fun oracle => interpret oracle program) (funext fun q => id_map (left q)))
+  PFunctor.FreeM.liftM_mapLens_inl (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩) (sumHandler left right)
+    program
 
 /-- An embedded right program uses only the right handler. -/
 @[simp] theorem interpret_sumHandler_liftRight (left : (q : ι₁) → m (spec₁ q))
     (right : (q : ι₂) → m (spec₂ q)) {γ : Type v} (program : OracleComp spec₂ γ) :
     interpret (sumHandler left right) (liftRight program) = interpret right program :=
-  (PFunctor.FreeM.liftM_mapLens (OracleSpec.inrLens spec₁ spec₂) (sumHandler left right)
-    program).trans
-    (congrArg (fun oracle => interpret oracle program) (funext fun q => id_map (right q)))
+  PFunctor.FreeM.liftM_mapLens_inr (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩) (sumHandler left right)
+    program
 
-omit [LawfulMonad m] in
 /-- Interpretation distributes over the two sides of a combined handler. -/
 theorem interpret_sumHandler {κ : Type u₃} {target : OracleSpec.{u₃, v} κ}
     (oracle : (q : κ) → m (target q)) (left : (q : ι₁) → OracleComp target (spec₁ q))
