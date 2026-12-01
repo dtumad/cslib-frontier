@@ -43,10 +43,11 @@ theorem eval_worldRealize_eq_bind {PK SK M Sig Query Digest Coins : Type}
     (h : ∀ (Store : Type)
       (handler : (q : M ⊕ Query) → StateT Store PMF (ForgerSpec M Query Sig Digest q)) s,
       ProbOracleComp.runWith handler program s =
-        coins.bind (fun r => ProbOracleComp.runWith handler (liftOracleForger (replay r)) s))
+        coins.bind (fun r => ProbOracleComp.runWith handler (OracleComp.liftRight (replay r)) s))
     (accept : Bool → M × Sig → List (M × Sig) → Bool) :
     (world scheme sk).eval (worldRealize scheme pk program accept) = coins.bind (fun r =>
-      (world scheme sk).eval (worldRealize scheme pk (liftOracleForger (replay r)) accept)) := by
+      (world scheme sk).eval
+        (worldRealize scheme pk (OracleComp.liftRight (replay r)) accept)) := by
   simp only [eval_world_worldRealize, runLoggedForger, h, runWith_norm, pmf_norm]
 
 end Cslib.Crypto.Protocols.ROMSignature

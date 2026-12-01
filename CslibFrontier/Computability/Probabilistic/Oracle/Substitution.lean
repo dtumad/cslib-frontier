@@ -15,6 +15,7 @@ import CslibFrontier.Languages.Probabilistic.Sum.Lift
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Open stateful oracle substitution
@@ -224,9 +225,9 @@ theorem IsOraclePPTOn.interpret_bitQueries
     {program : α → OracleComp (fun _ : Unit × List Bool => List Bool) β}
     {request : List Bool → List Bool}
     (hprogram : IsOraclePPTOn input output
-      (fun a => OracleComp.interpret ProbOracleComp.query (program a)))
+      (fun a => OracleComp.liftRight (program a)))
     (hrequest : ComputableInPolyTime request encBits encBits) :
-    IsOraclePPTOn input output (fun a => OracleComp.interpret ProbOracleComp.query
+    IsOraclePPTOn input output (fun a => OracleComp.liftRight
       (OracleComp.interpret (fun q : Unit × List Bool =>
         List.take 1 <$> OracleComp.query ((), request q.2)) (program a))) := by
   have h := hprogram.interpret_preprocess_open' (operationEncoding := encFinEnum Unit)
@@ -239,7 +240,7 @@ theorem IsOraclePPTOn.interpret_bitQueries
       obtain ⟨r, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hreply
       exact List.length_take_le _ _
   convert h using 2 with a
-  simp only [id, OracleComp.interpret_interpret, OracleComp.interpret_map,
-    OracleComp.interpret_query, ProbOracleComp.interpret_query]
+  simp only [id, OracleComp.liftRight_interpret, OracleComp.interpret_sumHandler_liftRight,
+    OracleComp.liftRight_map, OracleComp.liftRight_query, ProbOracleComp.query]
 
 end Cslib.Probability

@@ -14,6 +14,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Configuration
 import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Oracle substitution for polynomial-time oracle classes
@@ -59,28 +60,28 @@ private def oracleAnswerStep {k : ℕ} {Control : Type}
   else
     pure (machine.localStep cfg)
 
-private theorem interpret_oracleAnswerStep {k : ℕ} {Control : Type}
+private theorem liftRight_oracleAnswerStep {k : ℕ} {Control : Type}
     (machine : Turing.MultiTapePTM k Bool Control Unit)
     (prog : List Bool → WordQueryComp Unit Bool)
     (cfg : Turing.MultiTapeMachine.FiniteConfig k Bool Control Unit) :
-    OracleComp.interpret ProbOracleComp.query (oracleAnswerStep machine prog cfg) =
+    OracleComp.liftRight (spec₁ := unifSpec) (oracleAnswerStep machine prog cfg) =
       if (machine.pendingQuery cfg).isSome then
         (fun b => machine.receiveBit (cfg, b)) <$>
-          OracleComp.interpret ProbOracleComp.query (prog (machine.pendingRequest cfg))
+          OracleComp.liftRight (prog (machine.pendingRequest cfg))
       else
         pure (machine.localStep cfg) := by
   unfold oracleAnswerStep
-  split <;> simp [OracleComp.interpret_map]
+  split <;> simp [OracleComp.liftRight_map]
 
 private theorem isOraclePPTOn_oracleAnswerStep {k : ℕ} {Control : Type} [Finite Control]
     (machine : Turing.MultiTapePTM k Bool Control Unit)
     {prog : List Bool → WordQueryComp Unit Bool}
     (hprog : Probability.IsOraclePPTOn encBits encBool
-      (fun w => OracleComp.interpret ProbOracleComp.query (prog w))) :
+      (fun w => OracleComp.liftRight (prog w))) :
     Probability.IsOraclePPTOn encFiniteConfig encFiniteConfig
       (fun cfg =>
-        OracleComp.interpret ProbOracleComp.query (oracleAnswerStep machine prog cfg)) := by
-  simp only [interpret_oracleAnswerStep]
+        OracleComp.liftRight (oracleAnswerStep machine prog cfg)) := by
+  simp only [liftRight_oracleAnswerStep]
   exact Probability.IsOraclePPTOn.cond
     ((ComputableInPolyTime.of_finite Option.isSome).comp machine.pendingQuery_pt)
     ((hprog.preprocess machine.pendingRequest_pt).map_with
@@ -94,9 +95,9 @@ private theorem spaceBound_of_mem_support_oracleAnswerStep {k : ℕ} {Control : 
     {cfg next : Turing.MultiTapeMachine.FiniteConfig k Bool Control Unit}
     (hcfg : Turing.MultiTapeMachine.FiniteConfig.SpaceBound inputSize steps 1 cfg)
     (hnext : next ∈ OracleComp.support
-      (OracleComp.interpret ProbOracleComp.query (oracleAnswerStep machine prog cfg))) :
+      (OracleComp.liftRight (spec₁ := unifSpec) (oracleAnswerStep machine prog cfg))) :
     Turing.MultiTapeMachine.FiniteConfig.SpaceBound inputSize (steps + 1) 1 next := by
-  rw [interpret_oracleAnswerStep] at hnext
+  rw [liftRight_oracleAnswerStep] at hnext
   split_ifs at hnext with hq
   · obtain ⟨b, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
     have hstep := machine.spaceBound_answerStep (fun _ => b) hcfg
@@ -163,7 +164,7 @@ private theorem computableInPolyTimeWithOracle_run {O : Set (List Bool)}
   refine ⟨fun a => (fun cfg => cfg.tapes.output.headD false) <$>
     OracleComp.iterate (c * ((encA a).length + 1) ^ d) (oracleAnswerStep machine prog)
       (Turing.MultiTapeMachine.FiniteConfig.init machine.initial (encA a)), ?_, fun a => ?_⟩
-  · simp only [OracleComp.interpret_map, OracleComp.interpret_iterate]
+  · simp only [OracleComp.liftRight_map, OracleComp.liftRight_iterate]
     exact hit.map (by fun_prop)
   · rw [OracleComp.interpret_map, OracleComp.interpret_id_iterate]
     simp only [interpret_id_oracleAnswerStep machine hg]

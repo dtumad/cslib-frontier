@@ -230,8 +230,7 @@ example (program : OracleComp (RandomPermutation.PermOracleSpec (Fin 3)) Bool)
 /-- The three-round chosen-ciphertext attack (`l₀ = 0`, `l₁ = 1`, `r₀ = 2`) as an adversary of the
 finite strong PRP experiments over `ZMod 7 × ZMod 7`. -/
 def ccaAdversary : ProbOracleComp (RandomPermutation.PermOracleSpec (ZMod 7 × ZMod 7)) Bool :=
-  OracleComp.interpret
-    (fun q => ProbOracleComp.query (spec := RandomPermutation.PermOracleSpec (ZMod 7 × ZMod 7)) q)
+  OracleComp.liftRight
     (RandomPermutation.liftBoolProd (feistel3CCAAttack (0 : ZMod 7) 1 2))
 
 theorem isQueryBounded_ccaAdversary : ccaAdversary.IsQueryBounded 3 :=

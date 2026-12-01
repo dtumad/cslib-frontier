@@ -117,7 +117,7 @@ access. This is the oracle Turing machine of [Arora and Barak, Section 3.4][Aror
 def ComputableInPolyTimeWithOracle (A : Set (List Bool)) (f : α → β) (input : α ↪ List Bool)
     (output : β ↪ List Bool) : Prop :=
   ∃ program : α → WordQueryComp Unit β,
-    IsOraclePPTOn input output (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+    IsOraclePPTOn input output (fun a => OracleComp.liftRight (program a)) ∧
       ∀ a, OracleComp.interpret (m := Id) (languageOracle A) (program a) = f a
 
 /-- A polynomial-time computation makes no request, so it is polynomial time relative to every
@@ -135,7 +135,7 @@ answers on words unconstrained by `Admissible` may be arbitrary. -/
 def PolyTimeOracleProgram (input : α ↪ List Bool) (output : β ↪ List Bool)
     (Admissible : Set (List Bool) → Prop) (Spec : (α → β) → Prop) : Prop :=
   ∃ program : α → WordQueryComp Unit β,
-    IsOraclePPTOn input output (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+    IsOraclePPTOn input output (fun a => OracleComp.liftRight (program a)) ∧
       ∀ A : Set (List Bool), Admissible A →
         Spec (fun a => OracleComp.interpret (m := Id) (languageOracle A) (program a))
 

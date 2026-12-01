@@ -35,6 +35,8 @@ import CslibFrontier.Computability.Probabilistic.Oracle.Composition
 import CslibFrontier.Computability.Probabilistic.Oracle.Substitution
 import CslibFrontier.Computability.Probabilistic.QueryBounds
 import CslibFrontier.Foundations.Data.List.Blocks
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
 
 /-!
 # Oracle reductions with explicit query and answer lengths
@@ -472,24 +474,6 @@ private theorem interpret_and_queriesWith_subst {β : Type}
     obtain ⟨heval, hqs⟩ := ih (oracle₁ q.2) fun q' hq' => hG q' (List.mem_cons_of_mem _ hq')
     exact ⟨heval, congrArg (_ ++ ·) hqs⟩
 
-private theorem forall_queriesWith_of_probQueriesSatisfy {β : Type}
-    {p : Unit × List Bool → Prop} (answer : Unit × List Bool → List Bool)
-    (prog : WordQueryComp Unit β)
-    (h : (OracleComp.interpret ProbOracleComp.query prog).QueriesSatisfy p) :
-    ∀ q ∈ OracleComp.queriesWith answer prog, p q := by
-  induction prog using PFunctor.FreeM.induction with
-  | pure _ => simp
-  | lift_bind q cont ih =>
-    change (OracleComp.interpret ProbOracleComp.query
-      (OracleComp.query q >>= cont)).QueriesSatisfy p at h
-    rw [OracleComp.interpret_bind, OracleComp.interpret_query, ProbOracleComp.query] at h
-    obtain ⟨hpq, hcont⟩ := OracleComp.QueriesSatisfy.liftBind_iff.mp h
-    intro q' hq'
-    rcases List.mem_cons.mp
-      ((OracleComp.queriesWith_query_bind answer q cont) ▸ hq') with rfl | hq'
-    · exact hpq
-    · exact ih (answer q) (hcont (answer q)) q' hq'
-
 /-- **Deterministic adaptive oracle program with explicit query and answer length bounds.**
 Packages a `WordQueryComp` program computing `f : α → β` relative to `oracle : List Bool → List
 Bool`, certified by `IsOraclePPTOn`, together with an explicit `OracleCallBound` profile `bound a`
@@ -505,7 +489,7 @@ structure BoundedOracleProgram {α β : Type} (encA : α ↪ List Bool) (encB : 
   alenCap : α → ℕ
   /-- Strict oracle-PPT machine realization across all stateful handlers. -/
   isOraclePPTOn :
-    IsOraclePPTOn encA encB (fun a => OracleComp.interpret ProbOracleComp.query (program a))
+    IsOraclePPTOn encA encB (fun a => OracleComp.liftRight (program a))
   /-- Polynomial-time certificate for `alenCap` in unary. -/
   computableInPolyTime_alenCap : ComputableInPolyTime alenCap encA encUnary
   /-- Functional correctness against `oracle`. -/
@@ -578,7 +562,7 @@ def map {oracle : List Bool → List Bool} {f : α → β} {g : β → γ}
   bound := R.bound
   alenCap := R.alenCap
   isOraclePPTOn := by
-    simpa only [OracleComp.interpret_map] using R.isOraclePPTOn.map hg
+    simpa only [OracleComp.liftRight_map] using R.isOraclePPTOn.map hg
   computableInPolyTime_alenCap := R.computableInPolyTime_alenCap
   eval_eq a := by
     rw [OracleComp.interpret_map, R.eval_eq a]
@@ -619,8 +603,8 @@ def ofSingleQuery {oracle : List Bool → List Bool} {req : α → List Bool} {a
   alenCap := alenCap
   isOraclePPTOn := by
     have hq := IsOraclePPTOn.query_take () hreq halen
-    simpa only [OracleComp.interpret_map, OracleComp.interpret_query, Functor.map_map] using
-      hq.map_with (f := fun a reply => decode (a, reply)) hdec
+    simpa only [OracleComp.liftRight_map, OracleComp.liftRight_query, ProbOracleComp.query,
+      Functor.map_map] using hq.map_with (f := fun a reply => decode (a, reply)) hdec
   computableInPolyTime_alenCap := halen
   eval_eq a := by
     simp only [OracleComp.interpret_map, Functor.map_map]
@@ -693,7 +677,7 @@ noncomputable def compCapPoly {oracle₁ oracle₂ : List Bool → List Bool} {f
 private theorem comp_isOraclePPTOn {oracle₁ oracle₂ : List Bool → List Bool} {f : α → β}
     (R₁ : BoundedOracleProgram encA encB oracle₁ f)
     (R₂ : BoundedOracleProgram encBits encBits oracle₂ oracle₁) :
-    IsOraclePPTOn encA encB fun a => OracleComp.interpret ProbOracleComp.query
+    IsOraclePPTOn encA encB fun a => OracleComp.liftRight
       (OracleComp.interpret
         (fun q : Unit × List Bool => List.take (R₁.alenCap a) <$> R₂.program q.2)
         (R₁.program a)) := by
@@ -703,21 +687,22 @@ private theorem comp_isOraclePPTOn {oracle₁ oracle₂ : List Bool → List Boo
     ComputableInPolyTime.bitsTakeWithInput (.snd EIn encBits)
       (R₁.computableInPolyTime_alenCap.comp (by dsimp only [EIn]; fun_prop))
   have hhandler : IsOraclePPTOn EIn encBits fun p : α × (Unit × List Bool) =>
-      OracleComp.interpret ProbOracleComp.query
+      OracleComp.liftRight
         (List.take (R₁.alenCap p.1) <$> R₂.program p.2.2) := by
-    simpa only [OracleComp.interpret_map] using
+    simpa only [OracleComp.liftRight_map] using
       (R₂.isOraclePPTOn.preprocess (input := EIn) (prepare := fun ⟨_, _, w⟩ => w)
         (by dsimp only [EIn]; fun_prop)).map_with
         (f := fun ⟨a, _⟩ reply => reply.take (R₁.alenCap a)) htake_pt
-  simpa only [_root_.id, OracleComp.interpret_interpret, ProbOracleComp.interpret_query] using
+  simpa only [_root_.id, OracleComp.liftRight_interpret,
+    OracleComp.interpret_sumHandler_liftRight] using
     R₁.isOraclePPTOn.interpret_preprocess_open'
       (operationEncoding := encFinEnum Unit)
-      (handler := fun a q => OracleComp.interpret ProbOracleComp.query
+      (handler := fun a q => OracleComp.liftRight
         (List.take (R₁.alenCap a) <$> R₂.program q.2))
       (prepare := _root_.id) (resources := fun a _ => R₁.alenCap a)
       .id' hhandler (R₁.computableInPolyTime_alenCap.comp (.fst encA encBits))
       fun _ _ _ hreply => by
-        rw [OracleComp.interpret_map] at hreply
+        rw [OracleComp.liftRight_map] at hreply
         obtain ⟨_, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hreply
         exact List.length_take_le _ _
 
@@ -754,8 +739,9 @@ private theorem comp_respects_bound {oracle₁ oracle₂ : List Bool → List Bo
     let hqb := IsOraclePPTOn.query_bounds R₁.isOraclePPTOn
     have hq_clk : q.2.length ≤ Classical.choose hqb *
         ((encA a).length + 1) ^ Classical.choose (Classical.choose_spec hqb) :=
-      forall_queriesWith_of_probQueriesSatisfy (fun q => oracle₁ q.2) (R₁.program a)
-        (Classical.choose_spec (Classical.choose_spec hqb) a).2 q hq
+      OracleComp.QueriesSatisfy.forall_mem_queriesWith
+        (OracleComp.isCostBounded_liftRight_iff.mp
+          (Classical.choose_spec (Classical.choose_spec hqb) a).2) (fun q => oracle₁ q.2) q hq
     have hcap₂_poly : PolyBounded List.length R₂.alenCap := by
       growth_poly [R₂.computableInPolyTime_alenCap]
     let hex₂ := hcap₂_poly.exists_le
@@ -930,7 +916,7 @@ structure BoundedOracleReduction {α β : Type} (encA : α ↪ List Bool) (encB 
   bound : α → OracleCallBound
   /-- Strict oracle-PPT machine realization across all stateful handlers. -/
   isOraclePPTOn :
-    IsOraclePPTOn encA encBool (fun a => OracleComp.interpret ProbOracleComp.query (program a))
+    IsOraclePPTOn encA encBool (fun a => OracleComp.liftRight (program a))
   /-- Decision correctness relative to `encB '' B`. -/
   decides : ∀ a,
     a ∈ A ↔ OracleComp.interpret (m := Id) (languageOracle (encB '' B)) (program a) = true
@@ -1056,7 +1042,7 @@ def complLeft {A : Set α} {B : Set β} (R : BoundedOracleReduction encA encB A 
   isOraclePPTOn := by
     have hnot : ComputableInPolyTime Bool.not encBool encBool :=
       ComputableInPolyTime.bool_not
-    simpa only [OracleComp.interpret_map] using R.isOraclePPTOn.map hnot
+    simpa only [OracleComp.liftRight_map] using R.isOraclePPTOn.map hnot
   decides a := by
     rw [Set.mem_compl_iff, R.decides a, OracleComp.interpret_map]
     change ¬(_ = true) ↔ (!(OracleComp.interpret (m := Id) _ (R.program a))) = true
@@ -1110,14 +1096,14 @@ noncomputable def toDecodedWordProgram {B : Set β} {C : Set γ}
     have hsingleton : ComputableInPolyTime (fun b : Bool => [b]) encBool encBits :=
       ComputableInPolyTime.id'.of_enc_eq fun b => (encBool_apply b).symm
     have hyes_ppt : IsOraclePPTOn encBits encBits
-        (fun w => OracleComp.interpret ProbOracleComp.query (yesProg w)) := by
-      simpa only [yesProg, OracleComp.interpret_map] using
+        (fun w => OracleComp.liftRight (yesProg w)) := by
+      simpa only [yesProg, OracleComp.liftRight_map] using
         (R₂.isOraclePPTOn.preprocess D.computableInPolyTime).map hsingleton
     have hno_ppt : IsOraclePPTOn encBits encBits
         (fun _ : List Bool =>
-          OracleComp.interpret (spec := fun _ : Unit × List Bool => List Bool)
-            ProbOracleComp.query (pure [false])) := by
-      simpa only [OracleComp.interpret_pure] using
+          OracleComp.liftRight (spec₂ := fun _ : Unit × List Bool => List Bool)
+            (pure [false])) := by
+      simpa only [OracleComp.liftRight_pure] using
         (ComputableInPolyTime.const (encIn := encBits) (encOut := encBits) [false]).isOraclePPTOn
     exact (IsOraclePPTOn.cond (computableInPolyTime_isCan D) hyes_ppt hno_ppt).congr
       fun w _ _ _ => by by_cases hc : isCan w = true <;> simp [isCan, yesProg, hc]
@@ -1200,10 +1186,11 @@ noncomputable def ofPWithOracleQueries {A : Set α} {B : Set β} {r : ℕ → �
   let c := Classical.choose hqb_ex
   let hc := Classical.choose_spec hqb_ex
   let d := Classical.choose hc
-  have hqb : ∀ a, (OracleComp.interpret ProbOracleComp.query (prog a)).IsQueryBounded
+  have hqb : ∀ a, ProbOracleComp.IsQueryBounded (OracleComp.liftRight (prog a))
         (c * ((encA a).length + 1) ^ d) ∧
-      (OracleComp.interpret ProbOracleComp.query (prog a)).QueriesSatisfy
-        (fun request => request.2.length ≤ c * ((encA a).length + 1) ^ d) :=
+      ProbOracleComp.QueriesSatisfy
+        (fun request => request.2.length ≤ c * ((encA a).length + 1) ^ d)
+        (OracleComp.liftRight (prog a)) :=
     Classical.choose_spec hc
   let ql (a : α) : ℕ := c * ((encA a).length + 1) ^ d
   refine
@@ -1219,7 +1206,8 @@ noncomputable def ofPWithOracleQueries {A : Set α} {B : Set β} {r : ℕ → �
   set qs := OracleComp.queriesWith (fun q => encodedDecisionOracle encB B q.2) (prog a)
   have hqc : qs.length ≤ r (encA a).length := (hprog.2 a).2
   have hql : ∀ q ∈ qs, q.2.length ≤ ql a :=
-    forall_queriesWith_of_probQueriesSatisfy _ (prog a) (hqb a).2
+    OracleComp.QueriesSatisfy.forall_mem_queriesWith
+      (OracleComp.isCostBounded_liftRight_iff.mp (hqb a).2) _
   exact ⟨hqc, hql, BoundedOracleProgram.map_sum_le_mul hql hqc,
     fun _ _ => by simp only [length_encodedDecisionOracle, le_refl]⟩
 

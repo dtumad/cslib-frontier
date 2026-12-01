@@ -21,6 +21,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Native word forgers in the typed random-oracle signature world
@@ -104,7 +105,7 @@ def routeWordProgram (digestEncoding : Digest ↪ List Bool)
     (program : WordOracleComp Bool α) :
     ProbOracleComp (ForgerSpec (List Bool) (List Bool) (List Bool) Digest) α :=
   interpret (sumHandler (fun n => ProbOracleComp.sample (ProbComp.unifFin n))
-    (fun request => liftOracleForger (wordQuery digestEncoding request.1 request.2))) program
+    (fun request => OracleComp.liftRight (wordQuery digestEncoding request.1 request.2))) program
 
 /-- Routing retains the joint output and state of any typed handler. -/
 theorem run_interpret_routeWordProgram (digestEncoding : Digest ↪ List Bool)
@@ -115,11 +116,7 @@ theorem run_interpret_routeWordProgram (digestEncoding : Digest ↪ List Bool)
       ProbOracleComp.runWith
         (fun request => interpret handler (wordQuery digestEncoding request.1 request.2))
         program s := by
-  have hlift
-      (p : OracleComp (ForgerSpec (List Bool) (List Bool) (List Bool) Digest) (List Bool)) :
-      liftOracleForger p = OracleComp.liftRight p :=
-    (OracleComp.substitute_eq_interpret _ p).symm.trans (OracleComp.liftRight_eq_substitute p).symm
-  simp only [routeWordProgram, hlift, runWith_norm]
+  simp only [routeWordProgram, runWith_norm]
   refine congrArg (ProbOracleComp.runWith · program s) ?_
   funext _ state
   exact OracleComp.runWith_eq_run_interpret handler _ state
@@ -130,8 +127,8 @@ theorem routeWordProgram_runCoins {k : ℕ} {Control : Type}
     (coins input : List Bool) :
     routeWordProgram digestEncoding
       (machine.runCoins (fun op word => ProbOracleComp.query (op, word)) coins input) =
-    liftOracleForger (machine.runCoins (wordQuery digestEncoding) coins input) := by
-  simp only [routeWordProgram, liftOracleForger, interpret_runCoins,
+    OracleComp.liftRight (machine.runCoins (wordQuery digestEncoding) coins input) := by
+  simp only [routeWordProgram, OracleComp.liftRight_eq_interpret, interpret_runCoins,
     ProbOracleComp.query, interpret_query, sumHandler]
 
 /-! ### EUF-CMA and SUF-CMA games of native word forgers -/
@@ -344,6 +341,19 @@ theorem savedWordReplay_eq_interpret {k : ℕ} {Control Query : Type} {spec : Or
   simp only [savedWordReplay]
   split <;> simp [interpret_map, interpret_runCoins]
 
+/-- A guarded replay whose calls are external word queries is the right embedding of the replay
+with raw calls. -/
+theorem savedWordReplay_eq_liftRight {k : ℕ} {Control : Type}
+    (machine : MultiTapePTM k Bool Control Bool) (c d keyC keyD : ℕ)
+    (input : ℕ × List Bool × List Bool) :
+    savedWordReplay machine
+        (fun op word => ProbOracleComp.query (spec := RawWordSpec) (op, word)) c d keyC keyD input =
+      OracleComp.liftRight
+        (savedWordReplay machine (fun op word => OracleComp.query (spec := RawWordSpec) (op, word))
+          c d keyC keyD input) :=
+  (savedWordReplay_eq_interpret machine _ c d keyC keyD input).trans
+    (OracleComp.liftRight_eq_interpret _).symm
+
 /-- A guarded replay whose channel calls each make at most one call makes at most
 `savedCoinBudget` calls, for every public key and every saved tape. -/
 theorem isQueryBounded_savedWordReplay {k : ℕ} {Control Query : Type} {spec : OracleSpec Query}
@@ -379,12 +389,13 @@ theorem routeWordProgram_savedWordReplay {k : ℕ} {Control : Type}
     routeWordProgram digestEncoding
       (savedWordReplay machine (fun op word => ProbOracleComp.query (op, word))
         c d keyC keyD (n, pk, coins)) =
-    liftOracleForger ((savedCoinForger machine digestEncoding c d keyC keyD n).forge pk coins) := by
+    OracleComp.liftRight
+      ((savedCoinForger machine digestEncoding c d keyC keyD n).forge pk coins) := by
   simp only [savedCoinForger, savedWordReplay]
   split
   · rw [routeWordProgram, interpret_map, ← routeWordProgram, routeWordProgram_runCoins]
-    simp only [liftOracleForger, interpret_map]
-  · simp only [routeWordProgram, liftOracleForger, interpret_pure]
+    simp only [liftRight_map]
+  · simp only [routeWordProgram, interpret_pure, liftRight_pure]
 
 /-- Signing and hashing each cost at most one external call in the word routing. -/
 theorem isQueryBounded_wordQuery (digestEncoding : Digest ↪ List Bool) (op : Bool)
@@ -446,7 +457,7 @@ theorem exists_savedCoinForger
         ProbOracleComp.runWith handler (routeWordProgram digestEncoding (program n keys.1)) s =
         (savedCoinForger machine digestEncoding c d keyC keyD n).coins.bind (fun coins =>
           ProbOracleComp.runWith handler
-            (liftOracleForger
+            (OracleComp.liftRight
               ((savedCoinForger machine digestEncoding c d keyC keyD n).forge
                 keys.1 coins)) s) := by
   obtain ⟨k, Control, hfinite, machine, c, d, _, _, hrun⟩ :=
@@ -456,7 +467,7 @@ theorem exists_savedCoinForger
     fun n keys hkeys Digest digestEncoding Store handler s => ?_⟩
   have hpk := hgen n keys hkeys
   simpa only [savedCoinForger, savedWordReplay, savedCoinBudget, ite_eq_left hpk,
-    routeWordProgram_runCoins, liftOracleForger, interpret_map] using
+    routeWordProgram_runCoins, interpret_map, liftRight_map] using
     run_interpret_decode_mixture digestEncoding (program n keys.1) _ _
       (hrun n keys.1 hpk) Store handler s
 

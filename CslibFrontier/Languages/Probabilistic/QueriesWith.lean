@@ -33,6 +33,8 @@ possible is a possible result (`OracleComp.interpret_id_mem_supportWith`).
 * `Cslib.OracleComp.interpret_id_congr`: answers to requests that are not made do not matter.
 * `Cslib.OracleComp.IsQueryBounded.length_queriesWith_le`: a run makes at most the budgeted number
   of requests.
+* `Cslib.OracleComp.QueriesSatisfy.forall_mem_queriesWith`: a program whose calls all satisfy a
+  predicate makes only requests satisfying it.
 * `Cslib.OracleComp.interpret_id_mem_supportWith`: a run along possible answers has a possible
   result.
 -/
@@ -116,6 +118,17 @@ theorem interpret_id_mem_supportWith {possible : (q : ι) → Set (spec q)}
   | pure a => exact Set.mem_singleton _
   | lift_bind q cont ih =>
     exact Set.mem_biUnion (h q) (ih (answer q))
+
+/-- A program all of whose calls satisfy `p` makes only requests satisfying `p`, whatever the
+answers. -/
+theorem QueriesSatisfy.forall_mem_queriesWith {p : ι → Prop} {program : OracleComp spec α}
+    (h : QueriesSatisfy p program) (answer : (q : ι) → spec q) :
+    ∀ q ∈ queriesWith answer program, p q := by
+  induction program using PFunctor.FreeM.induction with
+  | pure a => simp
+  | lift_bind q cont ih =>
+    obtain ⟨hq, hcont⟩ := QueriesSatisfy.liftBind_iff.mp h
+    exact List.forall_mem_cons.mpr ⟨hq, ih _ (hcont _)⟩
 
 end OracleComp
 

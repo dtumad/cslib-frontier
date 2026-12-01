@@ -17,6 +17,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.OfBit
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
 import CslibFrontier.Computability.Probabilistic.Oracle.Traverse
 import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
+import CslibFrontier.Languages.Probabilistic.Oracle.Norm
 
 /-!
 # Reading integer words from a bit-valued proof oracle
@@ -54,7 +55,7 @@ theorem value_lt_two_pow (π : List Bool → Bool) (key : List Bool) (width : �
 /-- Read exactly the requested bits at a field of the static proof. Trailing zeros remain
 available to fixed-width decoders. -/
 def readBits (key : List Bool) (width : ℕ) : WordOracleComp Unit (List Bool) :=
-  OracleComp.interpret ProbOracleComp.query (readBitsProgram
+  OracleComp.liftRight (readBitsProgram
     (fun (p : List Bool × ℕ) i => encPair encBits encNat (p.1, i)) Prod.snd (key, width))
 
 /-- Polynomial-time keys and unary widths give a strict fixed-width bit read. -/
@@ -100,7 +101,7 @@ theorem isOraclePPTOn_readValues {α : Type} {enc : α ↪ List Bool}
     (isOraclePPTOn_readValue (.snd _ _) (hw.comp (.fst _ _))) hw
   intro a key r hr
   obtain ⟨bits, hb, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hr
-  rw [readBits, OracleComp.supportWith_interpret] at hb
+  simp only [readBits, OracleComp.support_liftRight] at hb
   refine (length_encNat_ofBits_le bits).trans (le_of_eq ?_)
   apply OracleComp.iterate_invariant (fun i (xs : List Bool) => xs.length = i) rfl _ bits hb
   intro i xs _ hi ys hys
@@ -115,10 +116,9 @@ theorem run_readBits (π : List Bool → Bool) (key : List Bool) (width : ℕ) :
   classical
   let A : Set (List Bool) := {q | π q}
   have hquery (q : Unit × List Bool) (s : Unit) :
-      ProbOracleComp.runWith (Prover.ofProof π).respond (ProbOracleComp.query q) s =
-        (PMF.pure (languageOracle A q)).map (·, s) := by
-    simp [ProbOracleComp.runWith_query, Prover.ofProof, languageOracle_apply, A]
-  rw [readBits, Prover.run_eq_runWith, ProbOracleComp.runWith_interpret]
+      (Prover.ofProof π).respond q s = (PMF.pure (languageOracle A q)).map (·, s) := by
+    simp [Prover.ofProof, languageOracle_apply, A]
+  rw [readBits, Prover.run_eq_runWith, ProbOracleComp.runWith_liftRight]
   rw [funext (fun q => funext (hquery q))]
   rw [OracleComp.runWith_memoryless, OracleComp.evalWith_pure_oracle, PMF.pure_map]
   congr 2

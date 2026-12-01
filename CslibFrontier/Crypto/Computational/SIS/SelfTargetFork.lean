@@ -14,6 +14,8 @@ import CslibFrontier.Foundations.Data.List.Lookup
 import CslibFrontier.Languages.Probabilistic.Norm
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Map
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
 
 /-!
 # Classical random-oracle reduction from self-target solutions to Module-SIS
@@ -81,19 +83,16 @@ private def check (A : Matrix (Fin d) (Fin (k + 1)) (Fin n → ZMod q))
   accepts _ y c _ := accepts expand radius y c
   fresh _ _ _ := true
 
-private def liftSolver {α : Type} (B : OracleComp (fun _ : Point d n q => C) α) :
-    OracleComp (ROMSignature.ForgerSpec Empty (Point d n q) Unit C) α :=
-  interpret (fun p => query (Sum.inr p)) B
-
-private def forger (B : OracleComp (fun _ : Point d n q => C) (List Bool × Vec k n)) :=
-  (fun r => (r.1, r.2, ())) <$> liftSolver B
+private def forger (B : OracleComp (fun _ : Point d n q => C) (List Bool × Vec k n)) :
+    OracleComp (ROMSignature.ForgerSpec Empty (Point d n q) Unit C)
+      (List Bool × Vec k n × Unit) :=
+  (fun r => (r.1, r.2, ())) <$> liftRight B
 
 omit [Fintype C] [Nonempty C] in
 private theorem bounded {B : OracleComp (fun _ : Point d n q => C) (List Bool × Vec k n)}
     {Q : ℕ} (hB : B.IsQueryBounded Q) :
     IsCostBounded ROMSignature.hashCost (forger B) Q :=
-  (isCostBounded_map_iff _ _ _).mpr
-    (hB.interpret (fun p => IsCostBounded.query (Sum.inr p)))
+  (isCostBounded_map_iff _ _ _).mpr (hB.liftRight fun _ => le_rfl)
 
 omit [Fintype C] [Nonempty C] in
 private theorem noProgrammed (A : Matrix (Fin d) (Fin (k + 1)) (Fin n → ZMod q))
@@ -184,8 +183,8 @@ private theorem oneRun (A : Matrix (Fin d) (Fin (k + 1)) (Fin n → ZMod q))
     (fun t => ((t, []), [])) (fun p t => by
       simp only [aux, withSampleList, ForkingReduction.gameHandler, List.tail_nil,
         PMF.monad_map_eq_map, PMF.map_comp, Function.comp_def]) B []
-  simp only [forger, liftSolver, interpret_map, interpret_interpret, interpret_query,
-    StateT.run_map, PMF.monad_map_eq_map, PMF.bind_map]
+  simp only [forger, interpret_map, interpret_liftRight, StateT.run_map, PMF.monad_map_eq_map,
+    PMF.bind_map]
   change (((interpret (fun p => aux (Sum.inr p)) B).run (([], []), [])).bind _) = _
   rw [← hrun, PMF.bind_map]
   congr 1 with ⟨⟨msg, y⟩, cache⟩

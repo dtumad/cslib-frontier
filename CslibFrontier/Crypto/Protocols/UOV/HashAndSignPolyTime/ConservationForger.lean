@@ -1394,7 +1394,7 @@ private theorem eval_rhs_romTargetForgerWord {SK Digest : Type}
           (fun q state => PMF.map (fun x => (x.1.1, x.1.2, x.2))
             (ProbOracleComp.runWith
               (fun q => ProbOracleComp.runWith rhsOuter
-                (ROMSignature.liftOracleForger (ROMSignature.wordQuery digestEncoding q.1 q.2)))
+                (OracleComp.liftRight (ROMSignature.wordQuery digestEncoding q.1 q.2)))
               (StateT.run (romTargetForgerHandlerWord sigBound digestBound com verifyQuery
                 verifyCheck (n, pk, ck) q) state.1)
               state.2))
@@ -1411,7 +1411,7 @@ private theorem eval_rhs_romTargetForgerWord {SK Digest : Type}
         split_ifs with hCond
         · simp only [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_map,
             ProbOracleComp.runWith_query, ProbOracleComp.runWith_pure,
-            ROMSignature.liftOracleForger, ProbOracleComp.runWith_interpret,
+            ProbOracleComp.runWith_liftRight,
             ROMSignature.wordQuery, OracleComp.runWith_query,
             PMF.map_bind, PMF.pure_map, PMF.pure_bind, PMF.bind_bind,
             Prod.map_apply, id_eq, rhsOuter, romForgerOuter, OracleComp.sumHandler, StateT.run,
@@ -1422,8 +1422,8 @@ private theorem eval_rhs_romTargetForgerWord {SK Digest : Type}
         dsimp only
         split_ifs with hCond
         · simp only [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_map,
-            ProbOracleComp.runWith_query, ROMSignature.liftOracleForger,
-            ProbOracleComp.runWith_interpret, ROMSignature.wordQuery, OracleComp.runWith_map,
+            ProbOracleComp.runWith_query, ProbOracleComp.runWith_liftRight,
+            ROMSignature.wordQuery, OracleComp.runWith_map,
             OracleComp.runWith_query, PMF.map_bind, PMF.pure_map, PMF.pure_bind,
             PMF.bind_bind, Prod.map_apply, id_eq, rhsOuter, romForgerOuter, OracleComp.sumHandler,
             StateT.run, rhsStep, romForgerStep, Bool.false_eq_true, ↓reduceIte, hdec, hCond]
@@ -1431,7 +1431,7 @@ private theorem eval_rhs_romTargetForgerWord {SK Digest : Type}
           split_ifs with hChk
           · simp only [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_map,
               ProbOracleComp.runWith_query, ProbOracleComp.runWith_pure,
-              ProbOracleComp.runWith_interpret, OracleComp.runWith_query,
+              ProbOracleComp.runWith_liftRight, OracleComp.runWith_query,
               PMF.map_bind, PMF.pure_map, PMF.pure_bind, PMF.bind_bind,
               Prod.map_apply, id_eq]
           · simp only [ProbOracleComp.runWith_pure, PMF.pure_map]
@@ -1439,8 +1439,8 @@ private theorem eval_rhs_romTargetForgerWord {SK Digest : Type}
             rhsStep, romForgerStep, Bool.false_eq_true, ↓reduceIte, hdec, hCond]
     · simp only [StateT.run, romTargetForgerHandlerWord, ↓reduceIte,
         ProbOracleComp.runWith_bind, ProbOracleComp.runWith_map, ProbOracleComp.runWith_query,
-        ProbOracleComp.runWith_pure, ROMSignature.liftOracleForger,
-        ProbOracleComp.runWith_interpret, ROMSignature.wordQuery, OracleComp.runWith_map,
+        ProbOracleComp.runWith_pure, ProbOracleComp.runWith_liftRight, ROMSignature.wordQuery,
+        OracleComp.runWith_map,
         OracleComp.runWith_query, PMF.map_bind, PMF.pure_map, PMF.pure_bind, PMF.bind_bind,
         Prod.map_apply, id_eq, rhsOuter, romForgerOuter, OracleComp.sumHandler,
         rhsStep, romForgerStep]
@@ -1647,7 +1647,7 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
                 ROMSignature.logSigning)
               (interpret (OracleComp.sumHandler
                 (fun m => ProbOracleComp.sample (ProbComp.unifFin m))
-                fun req => ROMSignature.liftOracleForger
+                fun req => OracleComp.liftRight
                   (ROMSignature.wordQuery digestEncoding req.1 req.2))
                 (do
                   let ck ← ProbOracleComp.sample (BitString.sampleList n)
@@ -1666,7 +1666,7 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
                   ROMSignature.logSigning)
                 (interpret (OracleComp.sumHandler
                   (fun m => ProbOracleComp.sample (ProbComp.unifFin m))
-                  fun req => ROMSignature.liftOracleForger
+                  fun req => OracleComp.liftRight
                     (ROMSignature.wordQuery digestEncoding req.1 req.2))
                   (romTargetForgerWord sigBound digestBound com verifyQuery verifyCheck A n
                     (pk, ck)))).run [])

@@ -24,6 +24,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Polynomial-time Turing reductions and the Turing bridge
@@ -172,33 +173,33 @@ def queryWordsStep (s : List (List Bool) × List Bool) :
 def queryWords (words : List (List Bool)) : WordQueryComp Unit (List Bool) :=
   Prod.snd <$> OracleComp.iterate words.length queryWordsStep (words, [])
 
-private theorem interpret_queryWordsStep (s : List (List Bool) × List Bool) :
-    OracleComp.interpret ProbOracleComp.query (queryWordsStep s) =
+private theorem liftRight_queryWordsStep (s : List (List Bool) × List Bool) :
+    OracleComp.liftRight (queryWordsStep s) =
       if s.1.isEmpty then pure s else
         (fun reply => (s.1.tail, s.2 ++ [reply == [true]])) <$>
           (List.take 1 <$> ProbOracleComp.query (spec := fun _ : Unit × List Bool => List Bool)
             ((), s.1.headD [])) := by
   unfold queryWordsStep
-  split <;> simp [OracleComp.interpret_map, OracleComp.interpret_query]
+  split <;> rfl
 
 /-- Asking every word of a list and collecting the one-bit answers is strict oracle PPT: each step
 pops one word from the framed list and appends one bit to the answer word, so the encoded state
 never grows. -/
 theorem isOraclePPTOn_queryWords :
     Probability.IsOraclePPTOn (encList encBits) encBits
-      (fun words => OracleComp.interpret ProbOracleComp.query (queryWords words)) := by
-  simp only [queryWords, OracleComp.interpret_map, OracleComp.interpret_iterate]
+      (fun words => OracleComp.liftRight (queryWords words)) := by
+  simp only [queryWords, OracleComp.liftRight_map, OracleComp.liftRight_iterate]
   refine Probability.IsOraclePPTOn.map (Probability.IsOraclePPTOn.iterate_of_bounded_growth
     (stateEncoding := encPair (encList encBits) encBits) (by fun_prop) (by fun_prop) ?_
     (growth := 0) ?_) (by fun_prop)
-  · simp only [interpret_queryWordsStep]
+  · simp only [liftRight_queryWordsStep]
     refine Probability.IsOraclePPTOn.cond (by fun_prop)
       (ComputableInPolyTime.id'.isOraclePPTOn) ?_
     exact Probability.IsOraclePPTOn.map_with
       (Probability.IsOraclePPTOn.query_take () (by fun_prop) (by fun_prop))
       (by fun_prop)
   · intro state next hnext
-    rw [interpret_queryWordsStep] at hnext
+    rw [liftRight_queryWordsStep] at hnext
     obtain ⟨words, acc⟩ := state
     cases words with
     | nil => rw [OracleComp.eq_of_mem_supportWith_pure hnext]; simp

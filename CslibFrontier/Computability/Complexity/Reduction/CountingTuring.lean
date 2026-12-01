@@ -208,8 +208,8 @@ theorem interpret_queryNatBits {encB : β ↪ List Bool} {g : β → ℕ} {A : S
 /-- Single-query bit-oracle lookup is strict oracle PPT in `(b, K)` (with `K` in unary). -/
 theorem isOraclePPTOn_queryNatBits (encB : β ↪ List Bool) :
     IsOraclePPTOn (encPair encB encUnary) encNat
-      (fun p => OracleComp.interpret ProbOracleComp.query (queryNatBits encB p.1 p.2)) := by
-  simp only [queryNatBits, OracleComp.interpret_map]
+      (fun p => OracleComp.liftRight (queryNatBits encB p.1 p.2)) := by
+  simp only [queryNatBits, OracleComp.liftRight_map]
   exact (isOraclePPTOn_queryWords.preprocess ((computableInPolyTime_natBitWords encB).comp
     ((ComputableInPolyTime.snd _ _).prod (ComputableInPolyTime.fst _ _)))).map
     ComputableInPolyTime.bitsToNat
@@ -228,7 +228,7 @@ theorem PolyTimeOracleProgram.of_batchNatBits
     (hspec : ∀ a, combine (a, (queries a).map g) = f a) :
     CountingTuringReducible encA encB f g := by
   refine ⟨batchNatOracleProgram encB queries bound combine, ?_, fun A hA => funext fun a => ?_⟩
-  · simp only [batchNatOracleProgram, OracleComp.interpret_map]
+  · simp only [batchNatOracleProgram, OracleComp.liftRight_map]
     have hlen := (ComputableInPolyTime.length encB).comp hqueries
     exact (isOraclePPTOn_queryWords.preprocess
       ((computableInPolyTime_batchNatBitWords encB).comp (hqueries.prod hbound))).map_with <|

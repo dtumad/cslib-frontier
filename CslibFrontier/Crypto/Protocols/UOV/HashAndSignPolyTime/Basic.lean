@@ -1215,16 +1215,6 @@ private theorem list_lookup_instBEqOfDecidableEq {α β γ : Type}
       @List.lookup (α × β) γ instBEqProd k l :=
   List.lookup_beq_congr (@instBEqOfDecidableEq (α × β) instDecidableEqProd) instBEqProd k l
 
-private theorem oracleRunWith_liftOracleForger {M Query Sig Digest : Type}
-    {State α : Type}
-    (oracle : (q : M ⊕ Query) → StateT State PMF (ROMSignature.ForgerSpec M Query Sig Digest q))
-    (prog : OracleComp (ROMSignature.ForgerSpec M Query Sig Digest) α) (s : State) :
-    ProbOracleComp.runWith oracle (ROMSignature.liftOracleForger prog) s =
-      OracleComp.runWith oracle prog s := by
-  rw [ROMSignature.liftOracleForger, ProbOracleComp.runWith_interpret]
-  congr 1 with q st : 2
-  rw [ProbOracleComp.runWith_query]
-
 private theorem oracleRunWith_invariant {Query : Type} {spec : OracleSpec Query}
     {State α : Type} (oracle : (q : Query) → StateT State PMF (spec q))
     (invariant : State → Prop)
@@ -1575,10 +1565,8 @@ private theorem exists_savedWordReplay_forgePreimage_le (sys : WordTrapdoorPreim
           (ROMSignature.savedWordReplay machine
             (fun op w => OracleComp.query (spec := ROMSignature.RawWordSpec) (op, w))
             c d keyC keyD (n, pk, coins)) s := by
-      rw [ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins),
-        ProbOracleComp.runWith_interpret]
-      congr 1 with q st : 2
-      rw [ProbOracleComp.runWith_query]
+      rw [ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins),
+        ProbOracleComp.runWith_liftRight]
     have hreplay_sup :
         (res, s') ∈ (ProbOracleComp.runWith oracle
           (ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
