@@ -7,7 +7,7 @@ Authors: Alexander Hicks, Devon Tuma
 module
 -- upstream: candidate
 
-public import CslibFrontier.Languages.Probabilistic.Semantics
+public import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Oracle programs settled by recorded answers
@@ -17,19 +17,25 @@ stopping at the first call it does not answer. The program is *settled* by `cach
 this interpretation returns `some a`: every call the program reaches is assigned, and those
 answers lead to `a`.
 
-When a stateful oracle records its answers, every supported run is settled by each assignment
-that holds what the final state recorded. An oracle that agrees with an assignment on the
-assigned calls then returns a settled program's result, and one that also keeps its state on
-those calls keeps it through the whole program. Together these replay a run of a caching oracle
-from any state that retains the answers the run recorded.
+A stateful oracle *records its answers* when each call keeps what its state already records and
+adds its own reply. What the final state of a supported run records then settles the program at
+the run's result. A total oracle that agrees with an assignment on the assigned calls evaluates
+a settled program to its result, and a stateful oracle that answers the assigned calls from one
+state without changing it runs the program as `pure` from that state. A caching oracle answers a
+recorded call without changing its state, so these replay any of its runs from every state that
+retains the answers the run recorded.
+
+For two total answer functions, `OracleComp.interpret_id_congr` states the same locality through
+the list of requests `queriesWith`. A partial assignment states it without choosing answers for
+the requests that are not reached.
 
 ## Main results
 
-* `Cslib.OracleComp.admits_and_interpret_eq_some_of_mem_support_runWith`: a supported run of an
-  oracle that records its answers is settled by an assignment admitted at its final state, and
-  that assignment is admitted at the initial state.
-* `Cslib.OracleComp.interpret_eq_pure_of_interpret_eq_some`: an oracle that agrees with the
-  assignment returns the result of a settled program.
+* `Cslib.OracleComp.interpret_eq_some_of_mem_support_runWith`: a supported run of an oracle that
+  records its answers keeps what the initial state recorded, and what the final state records
+  settles the program at the run's result.
+* `Cslib.OracleComp.evalPure_eq_of_interpret_eq_some`: a total oracle that agrees with the
+  assignment evaluates a settled program to its result.
 * `Cslib.OracleComp.run_interpret_eq_pure_of_interpret_eq_some`: a stateful oracle that answers
   the assigned calls without changing its state replays a settled program from that state.
 
@@ -49,51 +55,46 @@ universe u v w s
 
 variable {ι : Type u} {spec : OracleSpec.{u, v} ι} {α : Type v}
 
-/-- A supported run is settled by an assignment that is admitted at its final state, and that
-assignment is admitted at the initial state.
+/-- A supported run of an oracle that records its answers keeps what the initial state recorded,
+and what the final state records settles the program at the run's result.
 
-The predicate `admits state` says that `cache` holds the answers that `state` has recorded. The
-hypothesis `step` asks that an assignment admitted after a call was admitted before it and
-assigns that call its reply. For a caching oracle, `admits` holds of the caches that `cache`
-extends. -/
-theorem admits_and_interpret_eq_some_of_mem_support_runWith {σ : Type s}
-    (oracle : (q : ι) → σ → PMF (spec q × σ)) (cache : (q : ι) → Option (spec q))
-    (admits : σ → Prop)
+`read state` is the partial assignment that `state` records: a cache, read as a function. The
+hypothesis `step` asks that each supported call keeps the recorded answers and records its own
+reply. -/
+theorem interpret_eq_some_of_mem_support_runWith {σ : Type s}
+    (oracle : (q : ι) → σ → PMF (spec q × σ)) (read : σ → (q : ι) → Option (spec q))
     (step : ∀ q state reply next, (reply, next) ∈ (oracle q state).support →
-      admits next → admits state ∧ cache q = some reply)
+      (∀ q' v, read state q' = some v → read next q' = some v) ∧ read next q = some reply)
     (program : OracleComp spec α) {state final : σ} {result : α}
-    (hrun : (result, final) ∈ (runWith oracle program state).support) (hfinal : admits final) :
-    admits state ∧ interpret cache program = some result := by
+    (hrun : (result, final) ∈ (runWith oracle program state).support) :
+    (∀ q v, read state q = some v → read final q = some v) ∧
+      interpret (read final) program = some result := by
   induction program using OracleComp.induction generalizing state with
   | pure a =>
     rw [runWith_pure, PMF.mem_support_pure_iff] at hrun
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hrun
-    exact ⟨hfinal, rfl⟩
+    exact ⟨fun _ _ h => h, rfl⟩
   | query_bind q cont ih =>
     rw [runWith_freeMBind, runWith_query, PMF.mem_support_bind_iff] at hrun
     obtain ⟨⟨reply, next⟩, hstep, hrest⟩ := hrun
     obtain ⟨hnext, hsettled⟩ := ih reply hrest
-    obtain ⟨hstate, hreply⟩ := step q state reply next hstep hnext
-    refine ⟨hstate, ?_⟩
-    rw [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query, hreply]
+    obtain ⟨hkeep, hreply⟩ := step q state reply next hstep
+    refine ⟨fun q' v h => hnext q' v (hkeep q' v h), ?_⟩
+    rw [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query, hnext q reply hreply]
     exact hsettled
 
-/-- An oracle that answers each assigned call with its assigned reply returns the result of a
-settled program without further effect. Only the calls the program reaches need to be assigned. -/
-theorem interpret_eq_pure_of_interpret_eq_some {m : Type v → Type w} [Monad m] [LawfulMonad m]
-    (oracle : (q : ι) → m (spec q)) (cache : (q : ι) → Option (spec q))
-    (agree : ∀ q reply, cache q = some reply → oracle q = pure reply)
+/-- A total oracle that agrees with the assignment evaluates a settled program to its result.
+Only the calls the program reaches need to be assigned. -/
+theorem evalPure_eq_of_interpret_eq_some (h : (q : ι) → spec q)
+    (cache : (q : ι) → Option (spec q)) (agree : ∀ q reply, cache q = some reply → h q = reply)
     (program : OracleComp spec α) {result : α} (settled : interpret cache program = some result) :
-    interpret oracle program = pure result := by
+    evalPure h program = result := by
   induction program using OracleComp.induction with
-  | pure a =>
-    obtain rfl := Option.some.inj settled
-    rfl
+  | pure a => exact Option.some.inj settled
   | query_bind q cont ih =>
     rw [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query] at settled
     obtain ⟨reply, hreply, hrest⟩ := Option.bind_eq_some_iff.mp settled
-    rw [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query, agree q reply hreply,
-      pure_bind]
+    rw [PFunctor.FreeM.bind_eq_bind, evalPure_bind, evalPure_query, agree q reply hreply]
     exact ih reply hrest
 
 /-- A stateful oracle that answers each assigned call with its assigned reply, from the state

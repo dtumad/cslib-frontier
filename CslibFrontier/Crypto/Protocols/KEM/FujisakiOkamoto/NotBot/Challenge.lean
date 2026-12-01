@@ -11,6 +11,7 @@ public import CslibFrontier.Crypto.Protocols.KEM.FujisakiOkamoto.NotBot.Hybrids
 import CslibFrontier.Crypto.Game.CloseTo
 import CslibFrontier.Crypto.Protocols.KEM.FujisakiOkamoto.NotBot.Correctness
 import CslibFrontier.Languages.Probabilistic.Norm
+import CslibFrontier.Languages.Probabilistic.RandomOracle.Settled
 import CslibFrontier.Languages.Probabilistic.Simulation
 import CslibFrontier.Languages.Probabilistic.UntilBad.Flag
 import CslibFrontier.Languages.Probabilistic.UntilBad.TwoCost
@@ -518,14 +519,6 @@ private theorem genHandler_step (S : Scheme PK SK M R CT K) (d : List (M × R) �
 private def progBad (mStar : M) (cStar : CT) (s : SimState M R CT K) : Prop :=
   (s.gCache.lookup mStar).isSome ∨ (s.hqCache.lookup cStar).isSome
 
-/-- A fresh memoized query for `x` caches `x`. -/
-private theorem lookup_isSome_of_mem_support_memoize {α β : Type} [BEq α] [LawfulBEq α]
-    (d : α → PMF β) (x : α) (L : List (α × β)) (hL : L.lookup x = none)
-    (p : β × List (α × β)) (hp : p ∈ (memoize d x L).support) : (p.2.lookup x).isSome := by
-  rcases (RandomOracle.mem_support_memoize_iff _ _ _ _).mp hp with ⟨h, -⟩ | ⟨-, -, h⟩
-  · rw [hL] at h; cases h
-  · rw [h]; simp
-
 omit [DecidableEq M] [DecidableEq CT] in
 private theorem zoomMemoize_agree {α β σ : Type} [BEq α] [LawfulBEq α]
     (get : σ → List (α × β)) (set : σ → List (α × β) → σ) (hget : ∀ s p, get (set s p) = p)
@@ -542,7 +535,8 @@ private theorem zoomMemoize_agree {α β σ : Type} [BEq α] [LawfulBEq α]
           fun p => (p.1, set s p.2)) z = 0 := by
       refine (PMF.apply_eq_zero_iff _ _).mpr fun hmem => ?_
       supp_cases hmem with ⟨p, hp, rfl⟩
-      exact absurd (lookup_isSome_of_mem_support_memoize _ x (get s) hs p hp)
+      exact absurd
+        (Option.isSome_iff_exists.mpr ⟨_, (RandomOracle.lookup_mono_of_mem_support_memoize _ hp).2⟩)
         (by simpa only [hget, ← Option.not_isSome_iff_eq_none] using hz)
     rw [hzero, hzero]
   · cases (get s).lookup x <;> simp [memoize, hd x hx]

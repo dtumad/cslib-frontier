@@ -164,7 +164,7 @@ abbrev ofDecodable (F₀ : DecodablePrimeOrderGroupFamily)
 
 end DecodablePairingGroupFamily
 
-/-! ### Shared memoize preservation and unique-signature helpers -/
+/-! ### Unique-signature helpers -/
 
 private theorem list_lookup_map_snd {α β γ : Type} [BEq α] (f : β → γ)
     (l : List (α × β)) (q : α) :

@@ -3817,7 +3817,6 @@ public import CslibFrontier.DataStructure.Dictionary.WordRAM.SuccinctWhpTickHeal
 public import CslibFrontier.Computability.Complexity.Problems.NCL.QBF.PolyTime.Emit
 public import CslibFrontier.Computability.Complexity.RealAlgebraic.RootIsolation
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.StepMachine.Comp
-public import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
 public import CslibFrontier.Computability.Complexity.Problems.NCL.ConstraintGraph.SelectorNetwork.Emission
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.UniformGram
 public import CslibFrontier.Computability.Circuit.Boolean.Iteration.CounterChart.Basic
@@ -10414,6 +10413,7 @@ public import CslibFrontier.Computability.LogSpaceDerandomization.PairwiseIndepe
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.ListProd
 public import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Log
 public import CslibFrontier.Computability.StreamArithmetic.Interface
+public import CslibFrontier.Languages.Probabilistic.RandomOracle.Settled
 public import CslibFrontier.Languages.Probabilistic.Oracle
 public import CslibFrontier.Crypto.Protocols.FRI.DeepALI
 public import CslibFrontier.Computability.Machines.Turing.TM2.Reverse.Data

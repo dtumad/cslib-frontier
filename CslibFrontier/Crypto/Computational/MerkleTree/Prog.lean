@@ -10,7 +10,8 @@ module
 public import CslibFrontier.Crypto.Computational.MerkleTree.ROMExtract
 public import CslibFrontier.Languages.Probabilistic.RandomOracle.Invariant
 import CslibFrontier.Foundations.Data.List.SortedAssoc
-import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
+import CslibFrontier.Languages.Probabilistic.RandomOracle.Settled
+import CslibFrontier.Languages.Probabilistic.Settled
 import CslibFrontier.Tactic.SuppCases
 
 /-!
@@ -301,12 +302,9 @@ theorem mem_support_run_memoize_invariant {Query : Type} [BEq Query] [LawfulBEq 
       ⟨fun e he => h.2.1 e (hc.1 e he), h.2.2⟩)
     prog tr ⟨fun _ he => he, hnodup, hsupp⟩ res tr' hmem
   refine ⟨hsub, hnodup', hsupp', fun h hcons => ?_⟩
-  have hsettled := (RandomOracle.lookup_mono_and_interpret_lookup_eq_some_of_mem_support_run_memoize
-    dist prog hmem).2
-  exact (congrArg Id.run (OracleComp.interpret_eq_pure_of_interpret_eq_some (m := Id)
-    (fun q => pure (h q)) (fun q => tr'.lookup q)
-    (fun q v hq => congrArg pure (hcons (q, v) (List.mem_of_lookup_eq_some hq)))
-    prog hsettled)).symm
+  exact (OracleComp.evalPure_eq_of_interpret_eq_some h (fun q => tr'.lookup q)
+    (fun q v hq => hcons (q, v) (List.mem_of_lookup_eq_some hq)) prog
+    (RandomOracle.interpret_lookup_eq_some_of_mem_support_run_memoize dist prog hmem).2).symm
 
 private theorem mem_trace_of_headD_tail {l : List (List Bool)} {tr : List (List Bool × List Bool)}
     {v : List Bool} (hl : l ≠ []) (hhd : (l.headD [], v) ∈ tr)

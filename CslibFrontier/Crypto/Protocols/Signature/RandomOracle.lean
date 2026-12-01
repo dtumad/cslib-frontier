@@ -13,7 +13,8 @@ public import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
 public import CslibFrontier.Languages.Probabilistic.QueryCount
 public import CslibFrontier.Languages.Probabilistic.Sum
 public import Cslib.Probability.PMF
-import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
+import CslibFrontier.Languages.Probabilistic.RandomOracle.Settled
+import CslibFrontier.Languages.Probabilistic.Settled
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
 
@@ -222,13 +223,8 @@ theorem run_oracle_of_lookup_eq_some {q : Query} {cache : List (Query × Digest)
 /-- A table entry produced by a call of `oracle` is found at its queried point. -/
 theorem lookup_of_mem_support_oracle {q : Query} {cache : List (Query × Digest)}
     {result : Digest × List (Query × Digest)} (h : result ∈ (oracle Digest q cache).support) :
-    result.2.lookup q = some result.1 := by
-  cases hlookup : cache.lookup q <;>
-    simp only [oracle, memoize, hlookup, PMF.monad_pure_eq_pure, PMF.monad_bind_eq_bind,
-      PMF.mem_support_pure_iff, PMF.mem_support_bind_iff] at h
-  · obtain ⟨_, _, rfl⟩ := h
-    exact List.lookup_cons_self
-  · exact h.symm ▸ hlookup
+    result.2.lookup q = some result.1 :=
+  (RandomOracle.lookup_mono_of_mem_support_memoize (fun _ => PMF.uniformOfFintype Digest) h).2
 
 /-- A call of `oracle` adds at most one entry to the cache. -/
 theorem length_le_of_mem_support_oracle {q : Query} {cache : List (Query × Digest)}
@@ -258,7 +254,7 @@ theorem interpret_oracle_mono_and_replay {α : Type}
         (∀ q d, c'.lookup q = some d → cFinal.lookup q = some d) →
         (interpret (oracle Digest) prog).run cFinal = PMF.pure (a, cFinal) := by
   obtain ⟨hmono, hsettled⟩ :=
-    RandomOracle.lookup_mono_and_interpret_lookup_eq_some_of_mem_support_run_memoize
+    RandomOracle.interpret_lookup_eq_some_of_mem_support_run_memoize
       (fun _ => PMF.uniformOfFintype Digest) prog hrun
   exact ⟨hmono, fun cFinal hext =>
     run_interpret_eq_pure_of_interpret_eq_some (oracle Digest) (fun q => c'.lookup q) cFinal
