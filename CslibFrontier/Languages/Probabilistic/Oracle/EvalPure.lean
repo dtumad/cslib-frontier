@@ -100,6 +100,16 @@ theorem evalWith_pure_oracle (h : (q : ι) → spec q) (prog : OracleComp spec �
     simp only [evalWith_freeMBind, evalWith_query, PMF.pure_bind]
     exact ih (h q)
 
+/-- Evaluating a relabelled program answers each query of the original by the reply to the
+translated query, decoded. -/
+theorem evalPure_mapLens {κ : Type u} {target : OracleSpec.{u, v} κ}
+    (l : PFunctor.Lens ⟨ι, spec⟩ ⟨κ, target⟩) (h : (q : κ) → target q)
+    (prog : OracleComp spec α) :
+    evalPure h (prog.mapLens l) = evalPure (fun q => l.toFunB q (h (l.toFunA q))) prog := by
+  induction prog using PFunctor.FreeM.induction with
+  | pure a => rfl
+  | lift_bind q cont ih => exact ih _
+
 /-- Combine two deterministic oracles into a deterministic oracle for `spec₁ ⊕ₒ spec₂`. -/
 def sumPure {ι₁ : Type u} {ι₂ : Type u} {spec₁ : OracleSpec.{u, v} ι₁}
     {spec₂ : OracleSpec.{u, v} ι₂} (h₁ : (q : ι₁) → spec₁ q) (h₂ : (q : ι₂) → spec₂ q) :
@@ -121,23 +131,15 @@ theorem sumPure_inr {ι₁ : Type u} {ι₂ : Type u} {spec₁ : OracleSpec.{u, 
 theorem evalPure_liftLeft {ι₁ : Type u} {ι₂ : Type u} {spec₁ : OracleSpec.{u, v} ι₁}
     {spec₂ : OracleSpec.{u, v} ι₂} (h₁ : (q : ι₁) → spec₁ q) (h₂ : (q : ι₂) → spec₂ q)
     (prog : OracleComp spec₁ α) :
-    evalPure (sumPure h₁ h₂) (liftLeft (spec₂ := spec₂) prog) = evalPure h₁ prog := by
-  induction prog using OracleComp.induction with
-  | pure a => rfl
-  | query_bind q cont ih =>
-    simp only [liftLeft_freeMBind, liftLeft_query]
-    exact ih (h₁ q)
+    evalPure (sumPure h₁ h₂) (liftLeft (spec₂ := spec₂) prog) = evalPure h₁ prog :=
+  evalPure_mapLens _ _ prog
 
 @[simp]
 theorem evalPure_liftRight {ι₁ : Type u} {ι₂ : Type u} {spec₁ : OracleSpec.{u, v} ι₁}
     {spec₂ : OracleSpec.{u, v} ι₂} (h₁ : (q : ι₁) → spec₁ q) (h₂ : (q : ι₂) → spec₂ q)
     (prog : OracleComp spec₂ α) :
-    evalPure (sumPure h₁ h₂) (liftRight (spec₁ := spec₁) prog) = evalPure h₂ prog := by
-  induction prog using OracleComp.induction with
-  | pure a => rfl
-  | query_bind q cont ih =>
-    simp only [liftRight_freeMBind, liftRight_query]
-    exact ih (h₂ q)
+    evalPure (sumPure h₁ h₂) (liftRight (spec₁ := spec₁) prog) = evalPure h₂ prog :=
+  evalPure_mapLens _ _ prog
 
 end OracleComp
 
