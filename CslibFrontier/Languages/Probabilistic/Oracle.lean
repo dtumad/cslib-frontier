@@ -101,6 +101,7 @@ variable {State : Type} {m : Type → Type v} [Monad m] [LawfulMonad m]
     OracleComp.interpret (sumHandler random oracle) (query q) = oracle q :=
   OracleComp.interpret_query _ _
 
+omit [LawfulMonad m] in
 /-- Embedded closed programs use only the sampling component of the combined handler. -/
 @[simp] theorem interpret_sample {α : Type} (random : (n : ℕ) → m (Fin (n + 1)))
     (oracle : (q : Query) → m (spec q)) (program : ProbComp α) :
