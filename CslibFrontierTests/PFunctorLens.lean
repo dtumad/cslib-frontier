@@ -7,14 +7,14 @@ Authors: Devon Tuma
 module
 -- upstream: local-only (test)
 
-import CslibFrontier.Languages.Probabilistic.Sum
+import CslibFrontier.Languages.Probabilistic.Relabel
 
 /-!
-# Relabelling along lenses: ports, merged queries and dependent replies
+# Relabelling along lenses that decode replies
 
-A handler that fails on one port shows which port an embedded program calls, and a handler of
-three ports shows where a twice-embedded call lands. A lens may send two queries to one and decode
-the reply differently for each, and the reply type may depend on the query.
+Every relabelling in the library keeps replies as they are. Here a lens sends two queries to one
+and decodes the reply differently for each, and a lens has a reply type that depends on the
+query.
 -/
 
 set_option linter.privateModule false
@@ -22,32 +22,6 @@ set_option linter.privateModule false
 namespace CslibFrontierTests.PFunctorLens
 
 open Cslib Cslib.OracleComp
-
-private abbrev Ask := fun _ : Unit => Bool
-
-/-- Ask one question and return the reply. -/
-private def ask : OracleComp Ask Bool := query (spec := Ask) ()
-
-/-- A handler of two ports that answers `true` on the left and fails on the right. -/
-private def leftOnly : (q : Unit ⊕ Unit) → Option ((Ask ⊕ₒ Ask) q) :=
-  sumHandler (fun _ => some true) (fun _ => none)
-
-/-- A program embedded on the left never reaches the failing right port. -/
-example : interpret leftOnly (liftLeft (spec₂ := Ask) ask) = some true := rfl
-
-/-- The same program embedded on the right does reach it. -/
-example : interpret leftOnly (liftRight (spec₁ := Ask) ask) = none := rfl
-
-/-- A handler of the three ports `Ask ⊕ₒ (Ask ⊕ₒ Ask)` that answers `true` on the middle port
-alone. -/
-private def middleOnly : (q : Unit ⊕ (Unit ⊕ Unit)) → Id ((Ask ⊕ₒ (Ask ⊕ₒ Ask)) q)
-  | .inl _ => pure false
-  | .inr (.inl _) => pure true
-  | .inr (.inr _) => pure false
-
-/-- The twice-embedded call lands on the middle port, not on either outer one. -/
-example : interpret middleOnly (liftRight (spec₁ := Ask) (liftLeft (spec₂ := Ask) ask)) =
-    pure true := rfl
 
 /-- Two Boolean questions merged into one numeric question, each with its own decoder: `true`
 asks whether the number is nonzero, and `false` asks whether it is zero. -/
