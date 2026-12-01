@@ -20,7 +20,7 @@ import CslibFrontier.Computability.Probabilistic.QueryBounds
 `dIP` is the deterministic special case of `Cslib.Complexity.IP`, in the same interaction model.
 The verifier is a word-query program without private coins (`Cslib.Complexity.WordQueryComp`), the
 programs of `Cslib.Complexity.ComputableInPolyTimeWithOracle`; it is run as an `IP` verifier by
-sending each of its requests to the prover (`OracleComp.interpret ProbOracleComp.query`). Its
+sending each of its requests to the prover (`OracleComp.liftRight`). Its
 efficiency is the strict oracle PPT certificate of `IP`, `Cslib.Probability.IsOraclePPTOn`: one
 finite machine and one polynomial clock `c * (n + 1) ^ d` realize the verifier against every
 stateful prover, charging the writing of messages and the reading of replies. So the verifier runs
@@ -79,12 +79,12 @@ verifier is a word-query program without private coins, run against the prover, 
 PPT as an `IP` verifier. -/
 def dIP (enc : α ↪ List Bool) : Set (Set α) :=
   {A | ∃ verifier : α → WordQueryComp Unit Bool,
-    IsOraclePPTOn enc encBool (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) ∧
-      IsInteractiveProof (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) A 1 0}
+    IsOraclePPTOn enc encBool (fun a => OracleComp.liftRight (verifier a)) ∧
+      IsInteractiveProof (fun a => OracleComp.liftRight (verifier a)) A 1 0}
 
 theorem mem_dIP {A : Set α} : A ∈ dIP enc ↔ ∃ verifier : α → WordQueryComp Unit Bool,
-    IsOraclePPTOn enc encBool (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) ∧
-      IsInteractiveProof (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) A 1 0 :=
+    IsOraclePPTOn enc encBool (fun a => OracleComp.liftRight (verifier a)) ∧
+      IsInteractiveProof (fun a => OracleComp.liftRight (verifier a)) A 1 0 :=
   Iff.rfl
 
 /-- A `dIP` verifier exchanges polynomially many messages of polynomial length: one polynomial in
@@ -92,14 +92,14 @@ the instance length bounds the number of messages and the length of each, agains
 It also reads only a polynomial prefix of every reply, since its clock charges every bit read. -/
 theorem exists_queryBounds_of_mem_dIP {A : Set α} (h : A ∈ dIP enc) :
     ∃ verifier : α → WordQueryComp Unit Bool,
-      IsOraclePPTOn enc encBool (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) ∧
-      IsInteractiveProof (fun a => OracleComp.interpret ProbOracleComp.query (verifier a)) A 1 0 ∧
+      IsOraclePPTOn enc encBool (fun a => OracleComp.liftRight (verifier a)) ∧
+      IsInteractiveProof (fun a => OracleComp.liftRight (verifier a)) A 1 0 ∧
       ∃ c d : ℕ, ∀ a,
-        (OracleComp.interpret ProbOracleComp.query (verifier a) :
-          WordOracleComp Unit Bool).IsQueryBounded (c * ((enc a).length + 1) ^ d) ∧
-        (OracleComp.interpret ProbOracleComp.query (verifier a) :
-          WordOracleComp Unit Bool).QueriesSatisfy fun message =>
-            message.2.length ≤ c * ((enc a).length + 1) ^ d := by
+        ProbOracleComp.IsQueryBounded (OracleComp.liftRight (verifier a))
+          (c * ((enc a).length + 1) ^ d) ∧
+        ProbOracleComp.QueriesSatisfy
+          (fun message => message.2.length ≤ c * ((enc a).length + 1) ^ d)
+          (OracleComp.liftRight (verifier a)) := by
   obtain ⟨verifier, hV, hproof⟩ := h
   exact ⟨verifier, hV, hproof, hV.query_bounds⟩
 
@@ -115,15 +115,15 @@ def npQueryVerifier (enc : α ↪ List Bool) (p : Polynomial ℕ) (V : α × Lis
   (fun w => decide (w.length = p.eval (enc a).length) && V (a, w)) <$>
     (List.take (p.eval (enc a).length) <$> OracleComp.query ((), []))
 
-theorem interpret_npQueryVerifier (p : Polynomial ℕ) (V : α × List Bool → Bool) (a : α) :
-    OracleComp.interpret ProbOracleComp.query (npQueryVerifier enc p V a) = npVerifier enc p V a :=
-  by simp [npQueryVerifier, npVerifier]
+theorem liftRight_npQueryVerifier (p : Polynomial ℕ) (V : α × List Bool → Bool) (a : α) :
+    OracleComp.liftRight (npQueryVerifier enc p V a) = npVerifier enc p V a :=
+  by simp [npQueryVerifier, npVerifier, ProbOracleComp.query]
 
 /-- **`NP ⊆ dIP`** [Arora and Barak, Theorem 8.3][AroraBarak07]: with one message, the prover
 sending a certificate. -/
 theorem NP_subset_dIP (enc : α ↪ List Bool) : NP enc ⊆ dIP enc := by
   rintro A ⟨p, V, hV, hA⟩
-  refine ⟨npQueryVerifier enc p V, ?_, ?_⟩ <;> simp only [interpret_npQueryVerifier]
+  refine ⟨npQueryVerifier enc p V, ?_, ?_⟩ <;> simp only [liftRight_npQueryVerifier]
   · exact isOraclePPTOn_npVerifier hV
   · exact isInteractiveProof_npVerifier hA
 

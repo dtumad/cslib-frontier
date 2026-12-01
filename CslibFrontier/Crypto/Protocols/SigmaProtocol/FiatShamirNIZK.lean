@@ -21,6 +21,8 @@ import CslibFrontier.Languages.Probabilistic.Simulation
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Uniform
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Fiat–Shamir non-interactive proofs in the random-oracle model: completeness and concrete bounds
@@ -669,16 +671,13 @@ shared cache. -/
 empty prove-query domain. -/
 private def liftPlainProve (y : Y) (prog : OracleComp (NIZKHashSpec Y T C) (T × Z)) :
     OracleComp (NIZKDistinguisherSpec Empty Y T C Z) (Y × (T × Z)) :=
-  (fun prf => (y, prf)) <$>
-    interpret (fun yt =>
-      OracleComp.query (spec := NIZKDistinguisherSpec Empty Y T C Z) (.inr yt)) prog
+  (fun prf => (y, prf)) <$> OracleComp.liftRight prog
 
 private theorem isCostBounded_liftPlainProve {y : Y}
     {prog : OracleComp (NIZKHashSpec Y T C) (T × Z)} {Qro : ℕ} (hQro : IsQueryBounded prog Qro) :
     IsCostBounded hashCost (liftPlainProve (T := T) (C := C) (Z := Z) y prog) Qro := by
   rw [liftPlainProve, isCostBounded_map_iff]
-  refine hQro.interpret fun yt => ?_
-  exact .liftBind (Sum.inr yt : (Empty × Y) ⊕ (Y × T)) _ 0 fun _ => .pure _ 0
+  exact hQro.liftRight fun _ => le_rfl
 
 /-- Plain ROM forking program for `A` on statement `y`. -/
 private def plainForkingProg [DecidableEq Y] [DecidableEq T] (P : SigmaProtocol X Y T C Z)
@@ -727,8 +726,8 @@ private theorem pokGame_eq_plainForkingProg [DecidableEq Y] [DecidableEq T] [Fin
     (fun yt cache => by simp only [pmf_norm, withSampleList, ForkingReduction.gameHandler,
       List.tail_nil])
     (A.prove y s) []
-  rw [liftPlainProve, run_interpret_map, interpret_interpret]
-  simp only [PMF.monad_map_eq_map, PMF.bind_map, interpret_query]
+  rw [liftPlainProve, run_interpret_map, OracleComp.interpret_liftRight]
+  simp only [PMF.monad_map_eq_map, PMF.bind_map]
   rw [← hsim]
   simp only [pmf_norm, ForkingReduction.finishGame, FiatShamirNIZK.check, fiatShamirNIZKVerify,
     interpret_map, interpret_query, StateT.run_map]

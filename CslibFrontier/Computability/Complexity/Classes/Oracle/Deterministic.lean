@@ -88,29 +88,28 @@ variable {Operation α β : Type} [DecidableEq Operation] {input : α ↪ List B
 
 omit [DecidableEq Operation] in
 /-- A deterministic program against a deterministic stateful oracle returns a point mass. -/
-private theorem run_interpret_interpret_query_stateM {σ : Type}
+private theorem run_interpret_liftRight_pure_stateM {σ : Type}
     (step : Operation × List Bool → σ → List Bool × σ)
     (program : WordQueryComp Operation β) (s : σ) :
     (OracleComp.interpret (OracleComp.sumHandler (fun n => StateT.lift (ProbComp.unifOracle n))
         (fun q s => PMF.pure (step q s)))
-      (OracleComp.interpret ProbOracleComp.query program)).run s =
+      (OracleComp.liftRight program)).run s =
       PMF.pure ((OracleComp.interpret (m := StateM σ) (fun q => (step q : StateM σ _))
         program).run s) := by
-  rw [OracleComp.interpret_interpret]
-  simp only [ProbOracleComp.interpret_query]
+  rw [OracleComp.interpret_sumHandler_liftRight]
   exact OracleComp.run_interpret_pure_oracle (m := PMF) (fun q => (step q : StateM σ _)) program s
 
 omit [DecidableEq Operation] in
 /-- A deterministic program against a deterministic oracle returns a point mass and keeps the
 oracle's state. -/
-private theorem run_interpret_interpret_query {σ : Type}
+private theorem run_interpret_liftRight_pure {σ : Type}
     (answer : Operation × List Bool → List Bool)
     (program : WordQueryComp Operation β) (s : σ) :
     (OracleComp.interpret (OracleComp.sumHandler (fun n => StateT.lift (ProbComp.unifOracle n))
         (fun q s => PMF.pure (answer q, s)))
-      (OracleComp.interpret ProbOracleComp.query program)).run s =
+      (OracleComp.liftRight program)).run s =
       PMF.pure (OracleComp.interpret (m := Id) answer program, s) := by
-  rw [run_interpret_interpret_query_stateM (fun q s => (answer q, s))]
+  rw [run_interpret_liftRight_pure_stateM (fun q s => (answer q, s))]
   exact congrArg PMF.pure (OracleComp.run_interpret_stateless (m := Id) answer program s)
 
 /-- **Certificates are deterministic runs, against stateful oracles.** A certificate for a
@@ -119,7 +118,7 @@ fixed to `false` returns, against every deterministic stateful oracle, the encod
 program and the same final state. -/
 theorem exists_run_pure_false_stateM {program : α → WordQueryComp Operation β}
     (h : IsOraclePPTOn input output
-      (fun a => OracleComp.interpret ProbOracleComp.query (program a))) :
+      (fun a => OracleComp.liftRight (program a))) :
     ∃ (k : ℕ) (Control : Type) (_ : Finite Control)
       (machine : MultiTapePTM k Bool Control Operation) (c d : ℕ),
       ∀ a (σ : Type) (step : Operation × List Bool → σ → List Bool × σ) (s : σ),
@@ -134,7 +133,7 @@ theorem exists_run_pure_false_stateM {program : α → WordQueryComp Operation �
   refine ⟨k, Control, hfinite, machine, c, d, fun a σ step s => ?_⟩
   have hcert := h a σ (fun q s => PMF.pure (step q s)) s
   rw [ProbOracleComp.runWith_eq_run_interpret, ProbOracleComp.runWith_eq_run_interpret,
-    OracleComp.interpret_map, StateT.run_map, run_interpret_interpret_query_stateM,
+    OracleComp.interpret_map, StateT.run_map, run_interpret_liftRight_pure_stateM,
     PMF.monad_map_eq_map, PMF.pure_map] at hcert
   have hmem := MultiTapePTM.mem_support_runConfigFrom_pure_stateM machine false step s
     (c * ((input a).length + 1) ^ d) (machine.initialConfig (input a))
@@ -152,7 +151,7 @@ finite machine and a polynomial clock whose run with every coin fixed to `false`
 every answer function, the encoded result of the program. -/
 theorem exists_run_pure_false {program : α → WordQueryComp Operation β}
     (h : IsOraclePPTOn input output
-      (fun a => OracleComp.interpret ProbOracleComp.query (program a))) :
+      (fun a => OracleComp.liftRight (program a))) :
     ∃ (k : ℕ) (Control : Type) (_ : Finite Control)
       (machine : MultiTapePTM k Bool Control Operation) (c d : ℕ),
       ∀ a (answer : Operation × List Bool → List Bool),
@@ -173,7 +172,7 @@ theorem exists_run_pure_false {program : α → WordQueryComp Operation β}
 `exists_run_pure_false`, with control states `Fin m`. -/
 theorem exists_fin_run_pure_false {program : α → WordQueryComp Operation β}
     (h : IsOraclePPTOn input output
-      (fun a => OracleComp.interpret ProbOracleComp.query (program a))) :
+      (fun a => OracleComp.liftRight (program a))) :
     ∃ (k m : ℕ) (machine : MultiTapePTM k Bool (Fin m) Operation) (c d : ℕ),
       ∀ a (answer : Operation × List Bool → List Bool),
         OracleComp.interpret (m := Id) answer (machine.run (pure false)
@@ -206,7 +205,7 @@ theorem ComputableInPolyTimeWithOracle.polyBounded_length {α β : Type}
   have h := hbound a Unit (fun q s => PMF.pure (languageOracle A q, s)) () ()
     (OracleComp.interpret (m := Id) (languageOracle A) (program a))
   rw [ProbOracleComp.runWith_eq_run_interpret,
-    Probability.IsOraclePPTOn.run_interpret_interpret_query] at h
+    Probability.IsOraclePPTOn.run_interpret_liftRight_pure] at h
   simpa only [hprogram a] using h (by simp)
 
 end Cslib.Complexity

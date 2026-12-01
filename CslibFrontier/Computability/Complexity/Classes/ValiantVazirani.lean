@@ -16,6 +16,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
 import CslibFrontier.Logics.Propositional.CNF.PolyTime
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # The Valiant–Vazirani theorem
@@ -142,30 +143,30 @@ def queryAnyStep (s : List (List Bool) × Bool) : WordQueryComp Unit (List (List
 def queryAny (words : List (List Bool)) : WordQueryComp Unit Bool :=
   Prod.snd <$> OracleComp.iterate words.length queryAnyStep (words, false)
 
-private theorem interpret_queryAnyStep (s : List (List Bool) × Bool) :
-    OracleComp.interpret ProbOracleComp.query (queryAnyStep s) =
+private theorem liftRight_queryAnyStep (s : List (List Bool) × Bool) :
+    OracleComp.liftRight (queryAnyStep s) =
       if s.1.isEmpty then pure s else
         (fun reply => (s.1.tail, s.2 || reply == [true])) <$>
           (List.take 1 <$> ProbOracleComp.query (spec := fun _ : Unit × List Bool => List Bool)
             ((), s.1.headD [])) := by
   unfold queryAnyStep
-  split <;> simp [OracleComp.interpret_map, OracleComp.interpret_query]
+  split <;> rfl
 
 /-- **Asking every word is strict oracle PPT**: each step copies one word onto the query buffer
 and reads one reply bit, and the list shrinks. -/
 private theorem isOraclePPTOn_queryAny :
     IsOraclePPTOn (encList encBits) encBool
-      (fun words => OracleComp.interpret ProbOracleComp.query (queryAny words)) := by
-  simp only [queryAny, OracleComp.interpret_map, OracleComp.interpret_iterate]
+      (fun words => OracleComp.liftRight (queryAny words)) := by
+  simp only [queryAny, OracleComp.liftRight_map, OracleComp.liftRight_iterate]
   refine IsOraclePPTOn.map (IsOraclePPTOn.iterate_of_bounded_growth
     (stateEncoding := encPair (encList encBits) encBool) (by fun_prop) (by fun_prop) ?_
     (growth := 0) ?_) (by fun_prop)
-  · simp only [interpret_queryAnyStep]
+  · simp only [liftRight_queryAnyStep]
     exact IsOraclePPTOn.cond (by fun_prop) ComputableInPolyTime.id'.isOraclePPTOn
       (IsOraclePPTOn.map_with (IsOraclePPTOn.query_take () (by fun_prop) (by fun_prop))
         (by fun_prop))
   · rintro ⟨words, acc⟩ next hnext
-    rw [interpret_queryAnyStep] at hnext
+    rw [liftRight_queryAnyStep] at hnext
     cases words with
     | nil =>
       rw [OracleComp.eq_of_mem_supportWith_pure hnext]

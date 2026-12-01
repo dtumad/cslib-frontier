@@ -209,12 +209,9 @@ private theorem runWith_saltedBad_savedWordReplay_eq
           (fun req : Bool × List Bool =>
             OracleComp.interpret (saltedBadHandler sys saltLen n bound)
               (ROMSignature.wordQuery (encBitString (sys.targetLen n)) req.1 req.2)))
-        (OracleComp.interpret (fun q => ProbOracleComp.query (spec := ROMSignature.RawWordSpec) q)
-          progW) := by
-    rw [OracleComp.interpret_interpret]
-    congr 1 with q
-    simp only [ProbOracleComp.query, OracleComp.interpret_query]
-  rw [hlift_bad, ProbOracleComp.runWith_run_interpret, ProbOracleComp.runWith_interpret,
+        (OracleComp.liftRight progW) :=
+    (OracleComp.interpret_sumHandler_liftRight _ _ _).symm
+  rw [hlift_bad, ProbOracleComp.runWith_run_interpret, ProbOracleComp.runWith_liftRight,
     PMF.bind_map]
   let swapState : List (List Bool × BitString (sys.targetLen n)) × State →
       State × List (List Bool × BitString (sys.targetLen n)) :=
@@ -231,22 +228,7 @@ private theorem runWith_saltedBad_savedWordReplay_eq
       rw [PMF.map_comp]
       rfl)
     progW ([], s0) trivial
-  have hq_inner :
-      (fun q : Bool × List Bool => ProbOracleComp.runWith
-        (fun (q : Bool × List Bool) state =>
-          (ProbOracleComp.runWith midR
-            ((OracleComp.interpret (saltedBadHandler sys saltLen n bound)
-              (ROMSignature.wordQuery (encBitString (sys.targetLen n)) q.1 q.2)).run state.1)
-            state.2).map fun ((a, b), c) => (a, b, c))
-        (ProbOracleComp.query q)) =
-      fun (q : Bool × List Bool) state =>
-        (ProbOracleComp.runWith midR
-          ((OracleComp.interpret (saltedBadHandler sys saltLen n bound)
-            (ROMSignature.wordQuery (encBitString (sys.targetLen n)) q.1 q.2)).run state.1)
-          state.2).map fun ((a, b), c) => (a, b, c) := by
-    funext q st
-    exact ProbOracleComp.runWith_query _ _ _
-  rw [hq_inner, ← hms, ← PMF.bind_pure_comp, PMF.bind_map]
+  rw [← hms, ← PMF.bind_pure_comp, PMF.bind_map]
   rfl
 
 private theorem runWith_saltedBad_wordQuery_true_none
@@ -407,18 +389,16 @@ private theorem eufCmaGame_wordSaltedScheme_eq_worldGame (sys : WordTrapdoorPrei
             (ProbOracleComp.runWith
               (ROMSignature.forgerWorldImpl (wordSaltedScheme sys saltLen n) sk)
               ((ROMSignature.logSigning q).run s.1) s.2).map fun ((a, b), c) => (a, b, c))
-          (ROMSignature.liftOracleForger (A.forge pk coins)) ([], [])) =
+          (OracleComp.liftRight (A.forge pk coins)) ([], [])) =
       OracleComp.runWith innerL (A.forge pk coins) ([], []) := by
-    rw [oracleRunWith_liftOracleForger]
+    rw [ProbOracleComp.runWith_liftRight]
   have hbad_lift :
       OracleComp.interpret badHandler (A.forge pk coins) =
       OracleComp.interpret
         (OracleComp.sumHandler
           (fun m => StateT.lift (ProbOracleComp.sample (ProbComp.unifFin m))) badHandler)
-        (ROMSignature.liftOracleForger (A.forge pk coins)) := by
-    rw [ROMSignature.liftOracleForger, OracleComp.interpret_interpret]
-    congr 1 with q
-    simp only [ProbOracleComp.query, OracleComp.interpret_query]
+        (OracleComp.liftRight (A.forge pk coins)) :=
+    (OracleComp.interpret_sumHandler_liftRight _ _ _).symm
   have hR_eq :
       (ProbOracleComp.runWith
           (fun q s =>
@@ -443,7 +423,7 @@ private theorem eufCmaGame_wordSaltedScheme_eq_worldGame (sys : WordTrapdoorPrei
     rw [hpost, hbad_lift]
     have hrun2 := ProbOracleComp.runWith_run_interpret
       (inner := badHandler) (oracle := midR)
-      (program := ROMSignature.liftOracleForger (A.forge pk coins))
+      (program := OracleComp.liftRight (A.forge pk coins))
       (hidden := ([] : List (List Bool × BitString (sys.targetLen n))))
       (external := ((([] : List (List Bool × (BitString (saltLen n) × Option (BoundedWord bound)))),
         ([] : List ((List Bool × BitString (saltLen n)) × BitString (sys.targetLen n))))))
@@ -464,9 +444,9 @@ private theorem eufCmaGame_wordSaltedScheme_eq_worldGame (sys : WordTrapdoorPrei
         dsimp only [innerR, swapState]
         rw [PMF.map_comp]
         rfl)
-      (ROMSignature.liftOracleForger (A.forge pk coins)) ([], ([], []))
-    simp only [oracleRunWith_liftOracleForger] at hms
-    rw [oracleRunWith_liftOracleForger, ← hms, ← PMF.bind_pure_comp, PMF.bind_map]
+      (OracleComp.liftRight (A.forge pk coins)) ([], ([], []))
+    simp only [ProbOracleComp.runWith_liftRight] at hms
+    rw [ProbOracleComp.runWith_liftRight, ← hms, ← PMF.bind_pure_comp, PMF.bind_map]
     rfl
   have hstep :
       ∀ q s, (innerL q s).map (fun (a, s') => (a, repState s')) = innerR q (repState s) := by
@@ -737,8 +717,8 @@ private theorem eval_saltedPSDistinguisher_of_oracle
   have hreplayW (coins : List Bool) :
       ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
         c d keyC keyD (n, pk, coins) =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) (progW coins) :=
-    ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins)
+      OracleComp.liftRight (progW coins) :=
+    ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins)
   unfold saltedPSDistinguisherWord saltedPSDistinguisher
   rw [ProbOracleComp.run_bind, ProbOracleComp.run_sample, ProbComp.eval_bind]
   rw [ProbOracleComp.run_bind, ProbComp.eval_bind, eval_run_run_interpret]
@@ -786,9 +766,7 @@ private theorem eval_saltedPSDistinguisher_of_oracle
         (ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
           c d keyC keyD (n, pk, coins))).run ([], [])).run (fun _ => O_w)) =
       OracleComp.runWith stepL (progW coins) ([], []) := by
-    rw [hreplayW, eval_run_run_interpret, ProbOracleComp.runWith_interpret]
-    congr 1 with q st : 2
-    rw [ProbOracleComp.runWith_query]
+    rw [hreplayW, eval_run_run_interpret, ProbOracleComp.runWith_liftRight]
   have hR_prog :
       ProbOracleComp.runWith midR
         ((OracleComp.interpret (saltedBadHandler sys saltLen n bound)
@@ -1108,8 +1086,8 @@ private theorem eval_wordTargetGame_saltedInverterWord_eq
   have hreplayW (pk coins : List Bool) :
       ROMSignature.savedWordReplay machine (fun op w => ProbOracleComp.query (op, w))
         c d keyC keyD (n, pk, coins) =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) (progW pk coins) :=
-    ROMSignature.savedWordReplay_eq_interpret machine _ c d keyC keyD (n, pk, coins)
+      OracleComp.liftRight (progW pk coins) :=
+    ROMSignature.savedWordReplay_eq_liftRight machine c d keyC keyD (n, pk, coins)
   simp only [wordTargetGame, Signature.targetExperiment, TrapdoorPreimageSystem.toRawScheme,
     saltedInverterWord, saltedInverter, ProbComp.eval_bind, ProbComp.eval_pure]
   change ((ProbComp.eval (sys.keyGen n)).bind _) = ((ProbComp.eval (sys.keyGen n)).bind _)
@@ -1167,9 +1145,7 @@ private theorem eval_wordTargetGame_saltedInverterWord_eq
           c d keyC keyD (n, pk, coins))).run ([], 0)) =
       OracleComp.runWith stepL (progW pk coins) ([], 0) := by
     rw [ProbOracleComp.eval_run_interpret_eq_runWith, hreplayW,
-      ProbOracleComp.runWith_interpret]
-    congr 1 with q st : 2
-    rw [ProbOracleComp.runWith_query]
+      ProbOracleComp.runWith_liftRight]
   have hR_prog :
       ProbOracleComp.runWith midR
         ((OracleComp.interpret (saltedBadHandler sys saltLen n bound)

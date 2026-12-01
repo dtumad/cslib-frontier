@@ -11,6 +11,7 @@ public import CslibFrontier.Languages.Probabilistic.Oracle.Transcript
 public import CslibFrontier.Languages.Probabilistic.QueryCount
 
 import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
+import CslibFrontier.Languages.Probabilistic.QueryCount.Sum
 import CslibFrontier.Tactic.SuppCases
 
 /-!
@@ -26,7 +27,7 @@ A program with private coins, `ProbOracleComp spec α`, makes two kinds of calls
   bound on its length.
 
 All rules of `OracleComp.IsCostBounded` apply. A program over the external interface alone, with
-its calls made external queries, keeps its budget (`isCostBounded_interpret_query`).
+its calls made external queries, keeps its budget (`OracleComp.IsCostBounded.liftRight`).
 
 **Meaning.** Against every stateful oracle, the external queries recorded on a supported run
 respect the budget (`transcript_cost_le`). Conversely, when every reply type is nonempty, a program
@@ -44,7 +45,6 @@ reply type is empty, no oracle exists, and the condition on executions holds vac
 ## Main results
 
 * `Cslib.ProbOracleComp.isCostBounded_sample`: private samples cost nothing.
-* `Cslib.ProbOracleComp.isCostBounded_interpret_query`: budgets of programs without private coins.
 * `Cslib.ProbOracleComp.isCostBounded_iff_transcript_cost_le`: the structural budget is the budget
   of every logged execution.
 -/
@@ -87,14 +87,6 @@ theorem isCostBounded_query (cost : Query → ℕ) (q : Query) :
     IsCostBounded (Sum.elim (fun _ => 0) cost) (query (spec := spec) q) (cost q) :=
   IsCostBounded.query (Sum.inr q)
 
-/-- A program over the external interface alone keeps its budget when its calls become external
-queries of a program with private coins. -/
-theorem isCostBounded_interpret_query {cost : Query → ℕ} {program : OracleComp spec α} {n : ℕ}
-    (h : IsCostBounded cost program n) :
-    IsCostBounded (Sum.elim (fun _ => 0) cost)
-      (OracleComp.interpret (fun q => query (spec := spec) q) program) n :=
-  h.interpret fun q => isCostBounded_query cost q
-
 /-- A closed sampler makes no external query. -/
 theorem IsQueryBounded.sample (program : ProbComp α) :
     (sample (spec := spec) program).IsQueryBounded 0 :=
@@ -107,8 +99,8 @@ theorem IsQueryBounded.query (q : Query) : (query (spec := spec) q).IsQueryBound
 /-- A program without private coins makes as many external queries as it makes calls. -/
 theorem _root_.Cslib.OracleComp.IsQueryBounded.probOracleComp {program : OracleComp spec α}
     {n : ℕ} (h : program.IsQueryBounded n) :
-    IsQueryBounded (OracleComp.interpret (fun q => query (spec := spec) q) program) n :=
-  isCostBounded_interpret_query h
+    IsQueryBounded (OracleComp.liftRight program) n :=
+  IsCostBounded.liftRight h fun _ => le_rfl
 
 /-- A closed sampler makes no external query. -/
 theorem QueriesSatisfy.sample {p : Query → Prop} (program : ProbComp α) :

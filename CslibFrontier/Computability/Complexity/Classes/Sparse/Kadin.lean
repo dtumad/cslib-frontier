@@ -33,6 +33,7 @@ import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Log
 import CslibFrontier.Tactic.EncLen
 import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
 import Cslib.Foundations.Data.Polynomial.Monotone
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Kadin's theorem: sparse Turing-complete sets for `NP`
@@ -392,36 +393,36 @@ theorem isOraclePPTOn_program {enc : α ↪ List Bool} {req fin : α × ℕ → 
     (hfin : ComputableInPolyTime fin (encPair enc encUnary) encBits)
     (hN : ComputableInPolyTime N enc encUnary) (hcount : ComputableInPolyTime count enc encUnary) :
     IsOraclePPTOn enc encBool
-      (fun a => OracleComp.interpret ProbOracleComp.query (program req fin N count a)) := by
+      (fun a => OracleComp.liftRight (program req fin N count a)) := by
   have hyes := (isOraclePPTOn_queryBit (input := encPair enc (encPair encUnary encUnary))
     (req := fun pair : α × ℕ × ℕ => req (pair.1, (pair.2.1 + pair.2.2 + 1) / 2))
     (by fun_prop)).map_with
       (f := fun pair b => if b then ((pair.2.1 + pair.2.2 + 1) / 2, pair.2.2)
         else (pair.2.1, (pair.2.1 + pair.2.2 + 1) / 2 - 1)) (by fun_prop)
   have hstep : IsOraclePPTOn (encPair enc (encPair encUnary encUnary)) (encPair encUnary encUnary)
-      (fun pair : α × ℕ × ℕ => OracleComp.interpret ProbOracleComp.query
+      (fun pair : α × ℕ × ℕ => OracleComp.liftRight
         (searchStepProgram req pair.1 pair.2)) := by
     refine (IsOraclePPTOn.ite (condition := fun pair : α × ℕ × ℕ => pair.2.1 < pair.2.2)
       (by fun_prop) hyes (ComputableInPolyTime.snd _ _).isOraclePPTOn).congr
       fun pair State oracle s => ?_
     unfold searchStepProgram
-    split_ifs <;> simp only [OracleComp.interpret_map, OracleComp.interpret_pure]
+    split_ifs <;> simp only [OracleComp.liftRight_map, OracleComp.liftRight_pure]
   have hit := IsOraclePPTOn.iterateWith_spec (input := enc)
     (stateEncoding := encPair encUnary encUnary) (count := count)
     (initial := fun a => ((0 : ℕ), N a))
-    (step := fun a st => OracleComp.interpret ProbOracleComp.query (searchStepProgram req a st))
+    (step := fun a st => OracleComp.liftRight (searchStepProgram req a st))
     hcount (by fun_prop) hstep (fun a _ st => st.1 ≤ st.2 ∧ st.2 ≤ N a)
     (fun a => ⟨Nat.zero_le _, le_rfl⟩) (fun a i st _ hinv next hnext => by
       unfold searchStepProgram at hnext
       by_cases h : st.1 < st.2
-      · simp only [h, ↓reduceIte, OracleComp.interpret_map] at hnext
+      · simp only [h, ↓reduceIte, OracleComp.liftRight_map] at hnext
         obtain ⟨b, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
         cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
-      · simp only [h, ↓reduceIte, OracleComp.interpret_pure] at hnext
+      · simp only [h, ↓reduceIte, OracleComp.liftRight_pure] at hnext
         exact OracleComp.eq_of_mem_supportWith_pure hnext ▸ hinv)
     (size := fun a => 3 * N a + 1) (by growth_poly) (fun a i st _ hinv => by enc_len)
-  simpa only [program, OracleComp.interpret_bind, OracleComp.interpret_iterate] using
-    hit.1.bind_with (second := fun a st => OracleComp.interpret ProbOracleComp.query
+  simpa only [program, OracleComp.liftRight_bind, OracleComp.liftRight_iterate] using
+    hit.1.bind_with (second := fun a st => OracleComp.liftRight
       (queryBit (fin (a, st.1))))
       (isOraclePPTOn_queryBit (input := encPair enc (encPair encUnary encUnary))
         (req := fun pair : α × ℕ × ℕ => fin (pair.1, pair.2.1)) (by fun_prop))

@@ -18,6 +18,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
 import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # The self-reduction of `SAT` relative to an oracle
@@ -151,10 +152,10 @@ theorem interpret_searchProgram {A : Set (List Bool)}
 /-- The step is strict oracle PPT, for a polynomial-time single-request decision `prog`. -/
 private theorem isOraclePPTOn_searchStepProgram {prog : List Bool → WordQueryComp Unit Bool}
     (hprog : IsOraclePPTOn encBits encBool
-      (fun w => OracleComp.interpret ProbOracleComp.query (prog w))) :
+      (fun w => OracleComp.liftRight (prog w))) :
     IsOraclePPTOn (encPair encCNF (encList (encPair encNat encBool)))
       (encList (encPair encNat encBool))
-      (fun pair => OracleComp.interpret ProbOracleComp.query
+      (fun pair => OracleComp.liftRight
         (searchStepProgram prog pair.1 pair.2)) := by
   have hnext : ComputableInPolyTime
       (fun pair : CNF ℕ × List (Literal ℕ) => pair.1.vars.getD pair.2.length 0)
@@ -188,7 +189,7 @@ private theorem isOraclePPTOn_searchStepProgram {prog : List Bool → WordQueryC
     pair.2.length < pair.1.vars.length) hcond hyes
     (ComputableInPolyTime.snd _ _).isOraclePPTOn).congr fun pair State oracle s => ?_
   unfold searchStepProgram
-  split_ifs <;> simp only [OracleComp.interpret_map, OracleComp.interpret_pure]
+  split_ifs <;> simp only [OracleComp.liftRight_map, OracleComp.liftRight_pure]
 
 open Classical in
 /-- **The self-reduction is polynomial time relative to an oracle language** `A`, when `A` answers
@@ -204,7 +205,7 @@ theorem computableInPolyTimeWithOracle_selfReduce (A : Set (List Bool)) :
   have hit := IsOraclePPTOn.iterateWith_spec (input := encCNF)
     (stateEncoding := encList (encPair encNat encBool))
     (count := fun φ => φ.vars.length) (initial := fun _ => [])
-    (step := fun φ answers => OracleComp.interpret ProbOracleComp.query
+    (step := fun φ answers => OracleComp.liftRight
       (searchStepProgram prog φ answers))
     hcount (ComputableInPolyTime.const []) (isOraclePPTOn_searchStepProgram hprogCert)
     (fun φ i answers => answers.map Prod.fst = φ.vars.take i) (fun _ => rfl)
@@ -212,7 +213,7 @@ theorem computableInPolyTimeWithOracle_selfReduce (A : Set (List Bool)) :
       have hlen : answers.length = i := by
         rw [← List.length_map (f := Prod.fst), hinv, List.length_take]; omega
       unfold searchStepProgram at hnext
-      rw [ite_eq_left (by omega), OracleComp.interpret_map] at hnext
+      rw [ite_eq_left (by omega), OracleComp.liftRight_map] at hnext
       obtain ⟨b, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
       rw [List.map_append, hinv, hlen, List.take_add_one, List.getElem?_eq_getElem hi,
         Option.toList_some, List.getD_eq_getElem _ _ hi]
@@ -226,7 +227,7 @@ theorem computableInPolyTimeWithOracle_selfReduce (A : Set (List Bool)) :
       simp only [encUnary_apply, List.length_replicate]
       exact (length_encList_le_of_mem_vars hmem).trans (Nat.mul_le_mul_right _ hlen))
   refine ⟨searchProgram prog, ?_, fun φ => interpret_searchProgram hprog φ⟩
-  simpa only [searchProgram, OracleComp.interpret_iterate] using hit.1
+  simpa only [searchProgram, OracleComp.liftRight_iterate] using hit.1
 
 open Classical in
 /-- **The certificate found by the self-reduction is polynomial time relative to `A`.** -/

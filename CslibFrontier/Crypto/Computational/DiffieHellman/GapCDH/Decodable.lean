@@ -21,6 +21,7 @@ import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Tactic.EncLen
 import CslibFrontier.Tactic.Negligible
 import CslibFrontier.Tactic.PMFSwap
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Asymptotic ROM IND-CCA security of the Diffie–Hellman KEM under Gap-CDH
@@ -238,11 +239,12 @@ private theorem run_runCoins_routeToTypedQuery (d : F.Desc) {m : ℕ} {σ σ' : 
       OracleComp.interpret (fun q => F.routeToTypedQuery (m := m) d q.1 q.2) W := by
     simp only [W, _root_.Turing.MultiTapePTM.interpret_runCoins, OracleComp.interpret_query]
   have h₂ : machine.runCoins (fun op w => ProbOracleComp.query (op, w)) tape input =
-      OracleComp.interpret (fun q => ProbOracleComp.query q) W := by
+      OracleComp.liftRight W := by
+    rw [OracleComp.liftRight_eq_interpret]
     simp only [W, _root_.Turing.MultiTapePTM.interpret_runCoins, OracleComp.interpret_query]
+    rfl
   rw [h₁, h₂, OracleComp.interpret_interpret, ProbOracleComp.runWith_eq_run_interpret,
-    OracleComp.interpret_interpret]
-  simp only [ProbOracleComp.interpret_query]
+    OracleComp.interpret_sumHandler_liftRight]
   exact OracleComp.run_interpret_map_state _ _ rep (fun q st => hstep q.1 q.2 st) W s
 
 private theorem eval_run_eq_fst_runWith {Query α : Type} {spec : Query → Type}

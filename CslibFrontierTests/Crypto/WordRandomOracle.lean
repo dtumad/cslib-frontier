@@ -184,8 +184,8 @@ private theorem sufCmaGame_nonUniqueScheme_sameMessageNewSignatureExplicitForger
   unfold sufCmaGame
   simp only [nonUniqueScheme, sameMessageNewSignatureExplicitForger, PMF.monad_bind_eq_bind,
     PMF.pure_bind]
-  rw [eval_world_worldRealize_liftOracleForger]
-  simp only [runLoggedForger, liftOracleForger, forgerWorldImpl, runWith_norm, pmf_norm]
+  rw [eval_world_worldRealize]
+  simp only [runLoggedForger, forgerWorldImpl, runWith_norm, pmf_norm]
   simp only [sameMessageNewSignatureInteraction, wordQuery, OracleComp.interpret_bind,
     OracleComp.interpret_query, OracleComp.interpret_pure, runWith_norm, pmf_norm]
   rw [run_logSigning_inl_nil]
@@ -195,8 +195,8 @@ private theorem sufCmaGame_nonUniqueScheme_exactReplayExplicitForger :
     sufCmaGame nonUniqueScheme exactReplayExplicitForger = PMF.pure false := by
   unfold sufCmaGame
   simp only [nonUniqueScheme, exactReplayExplicitForger, PMF.monad_bind_eq_bind, PMF.pure_bind]
-  rw [eval_world_worldRealize_liftOracleForger]
-  simp only [runLoggedForger, liftOracleForger, forgerWorldImpl, runWith_norm, pmf_norm]
+  rw [eval_world_worldRealize]
+  simp only [runLoggedForger, forgerWorldImpl, runWith_norm, pmf_norm]
   simp only [exactReplayInteraction, wordQuery, OracleComp.interpret_bind,
     OracleComp.interpret_query, OracleComp.interpret_pure, runWith_norm, pmf_norm]
   rw [run_logSigning_inl_nil]

@@ -38,6 +38,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinarySize
 import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
 import CslibFrontier.Computability.Probabilistic.Oracle.Composition
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Threshold optimization by binary search and witness recovery
@@ -811,7 +812,7 @@ theorem bind_with {α β γ : Type} {A : Set (List Bool)} {r₁ r₂ midLen : �
   obtain ⟨p₁, hp₁_cert, hp₁⟩ := hf
   obtain ⟨p₂, hp₂_cert, hp₂⟩ := hg
   refine ⟨fun a => p₁ a >>= fun b => p₂ (a, b), ?_, fun a => ⟨?_, ?_⟩⟩
-  · simpa only [OracleComp.interpret_bind] using hp₁_cert.bind_with hp₂_cert
+  · simpa only [OracleComp.liftRight_bind] using hp₁_cert.bind_with hp₂_cert
   · rw [OracleComp.interpret_bind]
     change OracleComp.interpret (m := Id) (languageOracle A)
       (p₂ (a, OracleComp.interpret (m := Id) (languageOracle A) (p₁ a))) = g a (f a)
@@ -929,7 +930,7 @@ private theorem isOraclePPTOn_bisectStepProgram {α : Type} {encA : α ↪ List 
     (hreq : ComputableInPolyTime (fun q : OracleThresholdQuery α => req q.inst q.target)
       (encOracleThresholdQuery encA) encBits) :
     IsOraclePPTOn (encPair encA encBisectInterval) encBisectInterval
-      (fun pair => OracleComp.interpret ProbOracleComp.query
+      (fun pair => OracleComp.liftRight
         (bisectStepProgram req pair.1 pair.2)) := by
   have hmid : ComputableInPolyTime (fun p : α × BisectInterval => (p.2.lo + p.2.hi) / 2)
       (encPair encA encBisectInterval) encNat :=
@@ -963,7 +964,7 @@ private theorem isOraclePPTOn_bisectStepProgram {α : Type} {encA : α ↪ List 
   refine (IsOraclePPTOn.ite (condition := fun p : α × BisectInterval => p.2.lo < p.2.hi)
     hcond hyes (snd encA encBisectInterval).isOraclePPTOn).congr fun p State oracle s => ?_
   unfold bisectStepProgram
-  split_ifs <;> simp only [OracleComp.interpret_map, OracleComp.interpret_pure]
+  split_ifs <;> simp only [OracleComp.liftRight_map, OracleComp.liftRight_pure]
 
 /-- `bisectProgram` is strict oracle PPT whenever `lo`, `hi`, and the threshold request builder
 `req` are polynomial-time. -/
@@ -974,7 +975,7 @@ theorem isOraclePPTOn_bisectProgram {α : Type} {encA : α ↪ List Bool}
     (hlo : ComputableInPolyTime lo encA encNat)
     (hhi : ComputableInPolyTime hi encA encNat) :
     IsOraclePPTOn encA encNat
-      (fun a => OracleComp.interpret ProbOracleComp.query (bisectProgram req lo hi a)) := by
+      (fun a => OracleComp.liftRight (bisectProgram req lo hi a)) := by
   open ComputableInPolyTime in
   obtain ⟨cL, dL, hlenL⟩ := hlo.polyBounded_length.exists_le
   obtain ⟨cH, dH, hlenH⟩ := hhi.polyBounded_length.exists_le
@@ -985,17 +986,17 @@ theorem isOraclePPTOn_bisectProgram {α : Type} {encA : α ↪ List Bool}
     (stateEncoding := encBisectInterval)
     (count := fun a => (hi a - lo a).size)
     (initial := fun a => BisectInterval.mk (lo a) (hi a))
-    (step := fun a iv => OracleComp.interpret ProbOracleComp.query (bisectStepProgram req a iv))
+    (step := fun a iv => OracleComp.liftRight (bisectStepProgram req a iv))
     (binary_size.comp (binary_sub' hhi hlo)) (encBisectInterval_mk_polyTime hlo hhi)
     (isOraclePPTOn_bisectStepProgram hreq)
     (fun a _ iv => iv.lo ≤ max (lo a) (hi a) ∧ iv.hi ≤ max (lo a) (hi a))
     (fun a => ⟨le_max_left _ _, le_max_right _ _⟩)
     (fun a _ iv _ ⟨h1, h2⟩ next hnext => by
       unfold bisectStepProgram at hnext; split_ifs at hnext with hlt
-      · rw [OracleComp.interpret_map] at hnext
+      · rw [OracleComp.liftRight_map] at hnext
         obtain ⟨b, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
         cases b <;> simp only [↓reduceIte, Bool.false_eq_true] <;> exact ⟨by omega, by omega⟩
-      · simp only [OracleComp.interpret_pure] at hnext
+      · simp only [OracleComp.liftRight_pure] at hnext
         exact (by simpa [OracleComp.support] using hnext : next = iv) ▸ ⟨h1, h2⟩)
     hsize
     (fun a _ iv _ ⟨h1, h2⟩ => by
@@ -1007,7 +1008,7 @@ theorem isOraclePPTOn_bisectProgram {α : Type} {encA : α ↪ List Bool}
       have h1' := (length_encNat_mono h1).trans hcap
       have h2' := (length_encNat_mono h2).trans hcap
       simp only [encBisectInterval_apply, encBisectIntervalFields]; enc_len)
-  simpa only [bisectProgram, OracleComp.interpret_map, OracleComp.interpret_iterate] using
+  simpa only [bisectProgram, OracleComp.liftRight_map, OracleComp.liftRight_iterate] using
     hit.1.map (by fun_prop : ComputableInPolyTime BisectInterval.lo encBisectInterval encNat)
 
 open Classical in
@@ -1468,7 +1469,7 @@ open ComputableInPolyTime in
 private theorem isOraclePPTOn_recoverStepProgram :
     IsOraclePPTOn (encPair encMaxSATQuery (encList (encPair encNat encBool)))
       (encList (encPair encNat encBool))
-      (fun pair => OracleComp.interpret ProbOracleComp.query
+      (fun pair => OracleComp.liftRight
         (recoverStepProgram pair.1 pair.2)) := by
   let EL := encList (encPair encNat encBool)
   have hcond : ComputableInPolyTime
@@ -1489,19 +1490,19 @@ private theorem isOraclePPTOn_recoverStepProgram :
       (f := fun p b => p.2 ++ [(p.1.formula.distinctVars.getD p.2.length 0, b)]) hpost)
     (snd encMaxSATQuery EL).isOraclePPTOn).congr fun p State oracle s => ?_
   unfold recoverStepProgram; split_ifs <;>
-    simp only [OracleComp.interpret_map, OracleComp.interpret_pure]
+    simp only [OracleComp.liftRight_map, OracleComp.liftRight_pure]
 
 open ComputableInPolyTime in
 /-- `recoverProgram` is strict oracle PPT on `encMaxSATQuery`. -/
 theorem isOraclePPTOn_recoverProgram :
     IsOraclePPTOn encMaxSATQuery encBits
-      (fun q => OracleComp.interpret ProbOracleComp.query (recoverProgram q)) := by
+      (fun q => OracleComp.liftRight (recoverProgram q)) := by
   let EL := encList (encPair encNat encBool)
   have hsize : PolyBounded (fun q : MaxSATQuery => (encMaxSATQuery q).length)
       (fun q => (encMaxSATQuery q).length * (4 * (encMaxSATQuery q).length + 5)) := by growth_poly
   have hit := IsOraclePPTOn.iterateWith_spec (input := encMaxSATQuery) (stateEncoding := EL)
     (count := fun q => CNF.numVars q.formula) (initial := fun _ => [])
-    (step := fun q ans => OracleComp.interpret ProbOracleComp.query (recoverStepProgram q ans))
+    (step := fun q ans => OracleComp.liftRight (recoverStepProgram q ans))
     (SAT.computableInPolyTime_numVars.comp (encMaxSATQuery_formula_polyTime id'))
     (const []) isOraclePPTOn_recoverStepProgram
     (fun q i ans => ans.map Prod.fst = q.formula.distinctVars.take i) (fun _ => rfl)
@@ -1510,7 +1511,7 @@ theorem isOraclePPTOn_recoverProgram :
       have hlen : ans.length = i := by
         have := congrArg List.length hinv; rw [List.length_map, List.length_take] at this; omega
       unfold recoverStepProgram at hnext
-      rw [ite_eq_left (by omega), OracleComp.interpret_map] at hnext
+      rw [ite_eq_left (by omega), OracleComp.liftRight_map] at hnext
       obtain ⟨b, -, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
       exact recover_append_map_fst (by omega) hinv b)
     hsize
@@ -1549,7 +1550,7 @@ theorem isOraclePPTOn_recoverProgram :
       (encPair encMaxSATQuery EL) encBits :=
     listToBits.comp (mapWithInput
       (SAT.computableInPolyTime_vars.comp (encMaxSATQuery_formula_polyTime (fst _ _))) hlookup)
-  simpa only [recoverProgram, OracleComp.interpret_map, OracleComp.interpret_iterate] using
+  simpa only [recoverProgram, OracleComp.liftRight_map, OracleComp.liftRight_iterate] using
     hit.1.map_with (f := fun q ans => q.formula.vars.map (lookupVar ans)) hpost
 
 /-- Combined adaptive oracle program solving Max-SAT optimization and optimal witness recovery:
@@ -1662,7 +1663,7 @@ theorem computableInPolyTimeWithOracleQueries_solveMaxSAT (A : Set (List Bool)) 
     (binary_add' (unary_to_binary.comp (SAT.computableInPolyTime_length id')) (const 1))
   have hrec_pair : IsOraclePPTOn (encPair encCNF encNat) encMaxSATSolution
       (fun p : CNF ℕ × ℕ => do
-        let bits ← OracleComp.interpret ProbOracleComp.query (recoverProgram ⟨p.1, p.2 - 1⟩)
+        let bits ← OracleComp.liftRight (recoverProgram ⟨p.1, p.2 - 1⟩)
         pure (MaxSATSolution.mk (p.2 - 1) bits)) := by
     simpa only [← bind_pure_comp] using
       (isOraclePPTOn_recoverProgram.preprocess
@@ -1670,10 +1671,10 @@ theorem computableInPolyTimeWithOracleQueries_solveMaxSAT (A : Set (List Bool)) 
         (f := fun p bits => MaxSATSolution.mk (p.2 - 1) bits)
         (encMaxSATSolution_mk_polyTime (binary_sub' ((snd _ _).comp (fst _ _)) (const 1)) (snd _ _))
   refine ⟨solveMaxSATProgram, (hb_cert.bind_with (second := fun (ψ : CNF ℕ) (k : ℕ) => do
-      let bits ← OracleComp.interpret ProbOracleComp.query (recoverProgram ⟨ψ, k - 1⟩)
+      let bits ← OracleComp.liftRight (recoverProgram ⟨ψ, k - 1⟩)
       pure (MaxSATSolution.mk (k - 1) bits)) hrec_pair).congr fun _ _ _ _ => ?_,
     fun φ => ⟨rfl, ?_⟩⟩
-  · simp only [solveMaxSATProgram, OracleComp.interpret_bind, OracleComp.interpret_pure]
+  · simp only [solveMaxSATProgram, OracleComp.liftRight_bind, OracleComp.liftRight_pure]
     rfl
   · have hqb := (solveMaxSATProgram_query_bounds (languageOracle A) φ).1
     have hlen_le : φ.length ≤ (encCNF φ).length := SizedListEncoding.length_le (encA :=

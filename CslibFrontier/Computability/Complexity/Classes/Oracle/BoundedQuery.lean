@@ -104,7 +104,7 @@ certificate of `ComputableInPolyTimeWithOracle`, computes `f` against `A`, and m
 def ComputableInPolyTimeWithOracleQueries (A : Set (List Bool)) (r : ℕ → ℕ) (f : α → β)
     (input : α ↪ List Bool) (output : β ↪ List Bool) : Prop :=
   ∃ program : α → WordQueryComp Unit β,
-    IsOraclePPTOn input output (fun a => OracleComp.interpret ProbOracleComp.query (program a)) ∧
+    IsOraclePPTOn input output (fun a => OracleComp.liftRight (program a)) ∧
       ∀ a, OracleComp.interpret (m := Id) (languageOracle A) (program a) = f a ∧
         (OracleComp.queriesWith (languageOracle A) (program a)).length ≤ r (input a).length
 
@@ -132,7 +132,7 @@ theorem map {f : α → β} {g : β → γ} (h : ComputableInPolyTimeWithOracleQ
     ComputableInPolyTimeWithOracleQueries A r (fun a => g (f a)) input output := by
   obtain ⟨program, hprogram, heq⟩ := h
   refine ⟨fun a => g <$> program a, ?_, fun a => ⟨?_, ?_⟩⟩
-  · simpa only [OracleComp.interpret_map] using hprogram.map hg
+  · simpa only [OracleComp.liftRight_map] using hprogram.map hg
   · rw [OracleComp.interpret_map, (heq a).1]
     rfl
   · rw [OracleComp.queriesWith_map]
@@ -149,7 +149,7 @@ theorem prod {f : α → β} {g : α → γ} (hf : ComputableInPolyTimeWithOracl
   refine ⟨fun a => do
     let b ← first a
     (fun c => (b, c)) <$> second a, ?_, fun a => ⟨?_, ?_⟩⟩
-  · simp only [OracleComp.interpret_bind, OracleComp.interpret_map]
+  · simp only [OracleComp.liftRight_bind, OracleComp.liftRight_map]
     exact hfirst.bind_with ((hsecond.preprocess (.fst input middle)).pair' (.snd input middle))
   · simp only [OracleComp.interpret_bind, OracleComp.interpret_map, (hfirst_eq a).1,
       (hsecond_eq a).1]

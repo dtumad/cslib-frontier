@@ -31,6 +31,7 @@ import CslibFrontier.Crypto.Negligible.Dyadic
 import CslibFrontier.Foundations.Data.List.Lookup
 import CslibFrontier.Foundations.Data.ZMod.NatCast
 import CslibFrontier.Languages.Probabilistic.Oracle.InterpNorm
+import CslibFrontier.Languages.Probabilistic.Oracle.Norm
 import CslibFrontier.Languages.Probabilistic.Repeat
 import CslibFrontier.Languages.Probabilistic.UniformNat
 import CslibFrontier.Probability.PMF.Bind
@@ -949,14 +950,13 @@ private theorem blsWordBankFinish_eq
         ← sub_eq_add_neg, P.decode₀_encode]
       rfl
 
-private theorem runWith_pure_interpret_rawWordSpec {Store α : Type}
+private theorem runWith_pure_liftRight_rawWordSpec {Store α : Type}
     (handler : (q : Bool × List Bool) → StateT Store Id (RawWordSpec q))
     (prog : OracleComp RawWordSpec α) (st : Store) :
     ProbOracleComp.runWith (fun req st => PMF.pure (handler req st))
-        (OracleComp.interpret (fun req => ProbOracleComp.query req) prog) st =
+        (OracleComp.liftRight prog) st =
       PMF.pure ((OracleComp.interpret handler prog).run st) := by
-  rw [ProbOracleComp.runWith_eq_run_interpret, OracleComp.interpret_interpret]
-  simp only [ProbOracleComp.interpret_query]
+  rw [ProbOracleComp.runWith_liftRight, OracleComp.runWith_eq_run_interpret]
   exact OracleComp.run_interpret_pure_oracle (m := PMF) handler prog st
 
 private theorem coCdhExperiment_blsBanked_det
@@ -1079,9 +1079,9 @@ private theorem coCdhExperiment_blsBankedCoCDHAdversary_le
       List.ext_getElem
         (by simp only [List.length_map, List.length_zip, List.length_ofFn, min_self, budget, K])
         fun i _ _ => by simp only [List.getElem_map, List.getElem_zip, List.getElem_ofFn]
-    rw [hzip, ProbOracleComp.eval_runState, savedWordReplay_eq_interpret]
-    simp only [ProbComp.eval_pure, Prod.mk.eta]
-    have hrun := runWith_pure_interpret_rawWordSpec
+    rw [hzip, ProbOracleComp.eval_runState, savedWordReplay_eq_liftRight]
+    simp only [ProbComp.eval_pure]
+    have hrun := runWith_pure_liftRight_rawWordSpec
       (blsBankWordHandler P.toPairingGroupFamily
         ⟨n, d, P.G₀.encode d (α • P.G₀.generator d), P.G₁.encode d (α • P.G₁.generator d),
           P.G₀.encode d (β • P.G₀.generator d), s,

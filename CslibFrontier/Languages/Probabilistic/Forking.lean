@@ -193,7 +193,7 @@ private theorem eval_run_withSampleList (default : H)
     ProbComp.eval ((fun (result, next, _) => (result, next)) <$>
       (interpret (OracleComp.sumHandler (fun n => StateT.lift (ProbComp.unifFin n))
         (withSampleList default fun v _ s => (pure (v, s) : ProbComp (H × Unit))))
-          (interpret (fun q => ProbOracleComp.query (spec := fun _ : Query => H) q)
+          (OracleComp.liftRight
             program)).run ((), answers)) =
       PMF.pure ((runWithAnswers default program answers).1, ()) := by
   induction program using OracleComp.induction generalizing answers with
@@ -210,15 +210,15 @@ private theorem eval_run_uniform [Fintype H] [Nonempty H]
         (fun _ s => do
           let value ← ProbComp.uniform H
           (pure (value, s) : ProbComp (H × Unit))))
-          (interpret (fun q => ProbOracleComp.query (spec := fun _ : Query => H) q)
+          (OracleComp.liftRight
             program)).run ()) =
       (interpret (fun _ => PMF.uniformOfFintype H) program).map (·, ()) := by
   have hstate : (fun (_ : Query) (s : Unit) => do
       let value ← ProbComp.uniform H
       (pure (value, s) : ProbComp (H × Unit))) = fun _ s => (·, s) <$> ProbComp.uniform H :=
     funext fun _ => funext fun _ => (map_eq_bind_pure_comp ..).symm
-  rw [interpret_interpret]
-  simp only [ProbOracleComp.interpret_query, hstate, run_interpret_stateless, ProbComp.eval_map,
+  rw [interpret_sumHandler_liftRight]
+  simp only [hstate, run_interpret_stateless, ProbComp.eval_map,
     ProbComp.eval_interpret, ProbComp.eval_uniform]
 
 /-- `q` uniform samples, collected in a list, are the entries of a uniform vector. -/
@@ -261,7 +261,7 @@ private theorem eval_run_withSampleList_count (default : H)
     ProbComp.eval ((fun (result, next, _) => (result, next)) <$>
       (interpret (OracleComp.sumHandler (fun n => StateT.lift (ProbComp.unifFin n))
         (withSampleList default fun v _ n => (pure (v, n + 1) : ProbComp (H × ℕ))))
-          (interpret (fun q => ProbOracleComp.query (spec := fun _ : Query => H) q)
+          (OracleComp.liftRight
             program)).run (count, answers)) =
       PMF.pure ((runWithAnswers default program answers).1,
         count + (runWithAnswers default program answers).2.length) := by
@@ -280,10 +280,10 @@ private theorem eval_run_counting [Fintype H] [Nonempty H]
         (fun _ n => do
           let value ← ProbComp.uniform H
           (pure (value, n + 1) : ProbComp (H × ℕ))))
-          (interpret (fun q => ProbOracleComp.query (spec := fun _ : Query => H) q)
+          (OracleComp.liftRight
             program)).run count) =
       (interpret countingUniform program).run count := by
-  rw [ProbOracleComp.eval_run_interpret, interpret_interpret]
+  rw [ProbOracleComp.eval_run_interpret, interpret_sumHandler_liftRight]
   congr 1
   congr 1 with q n : 2
   simp only [interp_norm, pmf_norm, ProbComp.eval_uniform]

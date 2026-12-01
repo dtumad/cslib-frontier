@@ -220,7 +220,7 @@ theorem OracleComp.IsQueryBounded.run_interpret_presample {Query State Value γ 
         fun (result, next, _) => (result, next)) =
       (interpret (m := StateT State PMF)
         (fun q state => source.bind fun value => oracle value q state) program).run s := by
-  simpa only [interpret_interpret, ProbOracleComp.interpret_query] using
+  simpa only [interpret_sumHandler_liftRight] using
     h.probOracleComp.run_interpret_presample source fallback oracle s
 
 end Cslib

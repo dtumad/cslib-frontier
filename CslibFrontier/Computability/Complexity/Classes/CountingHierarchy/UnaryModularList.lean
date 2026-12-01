@@ -19,6 +19,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 import CslibFrontier.Foundations.Data.List.Blocks
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.List.Basic
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # Same-level unary modular collection, sums and products
@@ -102,17 +103,17 @@ theorem unaryModularList_mem {α : Type} {enc : α ↪ List Bool} {a : ℕ}
       (fun q : (α × (ℕ × List ℕ)) × ℕ => (q.1.2.1 + 1, q.1.2.2 ++ [q.2 % modulus q.1.1]))
       (encPair callEncoding encNat) stateEncoding := by fun_prop
   have hstep : IsOraclePPTOn callEncoding stateEncoding (fun q : α × (ℕ × List ℕ) =>
-      OracleComp.interpret ProbOracleComp.query (body q.1 q.2)) := by
-    simp only [body, OracleComp.interpret_map]
+      OracleComp.liftRight (body q.1 q.2)) := by
+    simp only [body, OracleComp.liftRight_map]
     exact hprogram.map_with hpost
   have hcanonical := (ComputableInPolyTime.unary_to_binary.comp hcount).prod
     (ComputableInPolyTime.replicate hcount hmod)
   have hpreserve (w : α) (i : ℕ) (s : ℕ × List ℕ) (_hi : i < count w)
       (hinv : s.1 = i ∧ s.2.length = i ∧ ∀ v ∈ s.2, v < modulus w)
       (next : ℕ × List ℕ)
-      (hnext : next ∈ OracleComp.support (OracleComp.interpret ProbOracleComp.query (body w s))) :
+      (hnext : next ∈ OracleComp.support (OracleComp.liftRight (spec₁ := unifSpec) (body w s))) :
       next.1 = i + 1 ∧ next.2.length = i + 1 ∧ ∀ v ∈ next.2, v < modulus w := by
-    simp only [body, OracleComp.interpret_map] at hnext
+    simp only [body, OracleComp.liftRight_map] at hnext
     obtain ⟨v, _hv, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp hnext
     refine ⟨congrArg (· + 1) hinv.1, by simp [hinv.2.1], fun x hx => ?_⟩
     rcases List.mem_append.mp hx with hx | hx
@@ -135,12 +136,12 @@ theorem unaryModularList_mem {α : Type} {enc : α ↪ List Bool} {a : ℕ}
     have hmul := Nat.mul_le_mul_right (2 * (modulus w).size + 1) hi
     omega
   have hloop := (IsOraclePPTOn.iterateWith_spec
-    (step := fun w s => OracleComp.interpret ProbOracleComp.query (body w s))
+    (step := fun w s => OracleComp.liftRight (body w s))
     hcount (ComputableInPolyTime.const ((0 : ℕ), ([] : List ℕ))) hstep
     (fun w i s => s.1 = i ∧ s.2.length = i ∧ ∀ v ∈ s.2, v < modulus w)
     (fun _ => ⟨rfl, rfl, by simp⟩) hpreserve hcanonical.polyBounded_length hbound).1
   refine ⟨A, hA, (fun w => Prod.snd <$> OracleComp.iterate (count w) (body w) (0, [])), ?_, ?_⟩
-  · simp only [OracleComp.interpret_map, OracleComp.interpret_iterate]
+  · simp only [OracleComp.liftRight_map, OracleComp.liftRight_iterate]
     exact hloop.map (ComputableInPolyTime.snd encNat (encList encNat))
   · intro w
     rw [OracleComp.interpret_map]

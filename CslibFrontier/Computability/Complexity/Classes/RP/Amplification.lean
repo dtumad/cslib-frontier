@@ -18,6 +18,7 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 import Cslib.Foundations.Data.Polynomial.Monotone
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Ring
+import CslibFrontier.Languages.Probabilistic.Sum.Interpret
 
 /-!
 # One-sided-error amplification via independent repetition
@@ -127,13 +128,13 @@ theorem computableInPolyTimeWithOracle_repeatAny {α : Type} {enc : α ↪ List 
           ((ComputableInPolyTime.snd encX encS).comp (.fst _ _))).prod (.snd _ _))
     exact hs1.prod hs2
   have hstep_ppt : Probability.IsOraclePPTOn (encPair encX encS) encS
-      (fun pair => OracleComp.interpret ProbOracleComp.query
+      (fun pair => OracleComp.liftRight
         (step pair.1 pair.2)) := by
     have h1 := (hprogV_ppt.preprocess harg_pt).map_with
       (f := fun (pair : (α × List Bool) × (ℕ × Bool)) (b : Bool) =>
         (pair.2.1 + 1, pair.2.2 || b)) hpost_pt
     refine h1.congr fun pair => ?_
-    simp [step, OracleComp.interpret_map]
+    simp [step, OracleComp.liftRight_map]
   have hsize_poly : PolyBounded (fun x : α × List Bool => (encX x).length)
       (fun x => 2 * count x + 10) := by
     refine ⟨fun n => 2 * q.eval n + 10, by fun_prop, fun x => ?_⟩
@@ -142,11 +143,11 @@ theorem computableInPolyTimeWithOracle_repeatAny {α : Type} {enc : α ↪ List 
       Polynomial.eval_mono q (length_le_encPair_left enc encBits x)
     omega
   have hiter := (Probability.IsOraclePPTOn.iterateWith_spec
-    (step := fun x s => OracleComp.interpret ProbOracleComp.query (step x s))
+    (step := fun x s => OracleComp.liftRight (step x s))
     hcount_pt hinit_pt hstep_ppt
     (fun _ i s => s.1 = i) (fun _ => rfl)
     (fun x i s _ hs next hnext => by
-      simp only [step, OracleComp.interpret_map, OracleComp.support,
+      simp only [step, OracleComp.liftRight_map, OracleComp.support,
         OracleComp.mem_supportWith_map_iff] at hnext
       obtain ⟨b, _, rfl⟩ := hnext
       exact congrArg (· + 1) hs)
@@ -159,7 +160,7 @@ theorem computableInPolyTimeWithOracle_repeatAny {α : Type} {enc : α ↪ List 
     ?_, fun x => ?_⟩
   · have hm := hiter.map (ComputableInPolyTime.snd encUnary encBool)
     refine hm.congr fun x => ?_
-    simp [OracleComp.interpret_map, OracleComp.interpret_iterate]
+    simp [OracleComp.liftRight_map, OracleComp.liftRight_iterate]
   · rw [OracleComp.interpret_map]
     have hloop : ∀ k ≤ count x,
         OracleComp.interpret (m := Id) (languageOracle X)
