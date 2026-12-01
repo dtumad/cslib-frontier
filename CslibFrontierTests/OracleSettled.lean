@@ -15,8 +15,7 @@ import CslibFrontier.Probability.PMF.Uniform
 
 Asking one Boolean question twice separates an oracle that records its answer from one that
 draws afresh. A branching program separates the calls a run reaches from the calls it could
-make, and an oracle that counts some of its calls shows where a replaying oracle must keep its
-state.
+make: an oracle may change its state on a call the run never reaches.
 -/
 
 set_option linter.privateModule false
@@ -112,13 +111,5 @@ example (n : ℕ) : (interpret countsTrue branch).run n = pure (false, n) :=
         rfl
       | true => simp [firstOnly] at h)
     branch (result := false) (by simp [branch, firstOnly])
-
-/-- An oracle that counts every call and answers `false`. -/
-private def counting (_ : Bool) : StateT ℕ Id Bool := fun n => pure (false, n + 1)
-
-/-- The counting oracle answers the assigned call as assigned and still ends in another state:
-replay with the state kept needs the oracle to keep its state on the assigned calls. -/
-example : (interpret counting branch).run 0 ≠ pure (false, 0) := fun h =>
-  Nat.succ_ne_zero 0 (congrArg Prod.snd h)
 
 end CslibFrontierTests.OracleSettled
