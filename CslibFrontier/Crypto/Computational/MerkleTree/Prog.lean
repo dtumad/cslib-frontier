@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Crypto.Computational.MerkleTree.ROMExtract
 public import CslibFrontier.Languages.Probabilistic.RandomOracle.Invariant
+import CslibFrontier.Foundations.Data.List.SortedAssoc
+import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
 import CslibFrontier.Tactic.SuppCases
 
 /-!
@@ -292,23 +294,19 @@ theorem mem_support_run_memoize_invariant {Query : Type} [BEq Query] [LawfulBEq 
       (tr'.map Prod.fst).Nodup ∧
       (∀ e ∈ tr', e.2 ∈ (dist e.1).support) ∧
       (∀ h : Query → Value, TraceConsistentWith h tr' → res = OracleComp.evalPure h prog) := by
-  induction prog using OracleComp.induction generalizing tr with
-  | pure a =>
-    supp_cases hmem [OracleComp.run_interpret_pure] with ⟨rfl, rfl⟩
-    exact ⟨fun _ h => h, hnodup, hsupp, fun _ _ => rfl⟩
-  | query_bind q cont ih =>
-    rw [← OracleComp.runWith_eq_run_interpret] at hmem
-    supp_cases hmem [OracleComp.runWith_freeMBind, OracleComp.runWith_query]
-      with ⟨⟨ans, tr₁⟩, hans, hcont⟩
-    obtain ⟨hq_mem, hsub₁, hnodup₁, hsupp₁⟩ :=
-      mem_support_memoize_nodup dist q hnodup hsupp hans
-    rw [OracleComp.runWith_eq_run_interpret] at hcont
-    obtain ⟨hsub₂, hnodup', hsupp', heval⟩ := ih ans hnodup₁ hsupp₁ hcont
-    refine ⟨fun e he => hsub₂ e (hsub₁ e he), hnodup', hsupp', fun h hcons => ?_⟩
-    have hq_eq : h q = ans := hcons (q, ans) (hsub₂ (q, ans) hq_mem)
-    rw [PFunctor.FreeM.bind_eq_bind]
-    simp only [OracleComp.evalPure_bind, OracleComp.evalPure_query, hq_eq]
-    exact heval h hcons
+  obtain ⟨hsub, hnodup', hsupp'⟩ := OracleComp.run_interpret_invariant (memoize dist)
+    (fun c => (∀ e ∈ tr, e ∈ c) ∧ (c.map Prod.fst).Nodup ∧ ∀ e ∈ c, e.2 ∈ (dist e.1).support)
+    (fun q c hc _ _ hans =>
+      have h := mem_support_memoize_nodup dist q hc.2.1 hc.2.2 hans
+      ⟨fun e he => h.2.1 e (hc.1 e he), h.2.2⟩)
+    prog tr ⟨fun _ he => he, hnodup, hsupp⟩ res tr' hmem
+  refine ⟨hsub, hnodup', hsupp', fun h hcons => ?_⟩
+  have hsettled := (RandomOracle.lookup_mono_and_interpret_lookup_eq_some_of_mem_support_run_memoize
+    dist prog hmem).2
+  exact (congrArg Id.run (OracleComp.interpret_eq_pure_of_interpret_eq_some (m := Id)
+    (fun q => pure (h q)) (fun q => tr'.lookup q)
+    (fun q v hq => congrArg pure (hcons (q, v) (List.mem_of_lookup_eq_some hq)))
+    prog hsettled)).symm
 
 private theorem mem_trace_of_headD_tail {l : List (List Bool)} {tr : List (List Bool × List Bool)}
     {v : List Bool} (hl : l ≠ []) (hhd : (l.headD [], v) ∈ tr)
