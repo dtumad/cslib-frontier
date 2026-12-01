@@ -491,8 +491,9 @@ private theorem link_liftAdversary_mapNetMachine {n : ℕ} {In Out NQ₁ NQ₂ R
           ProbOracleComp.simulate
             (mapRightHandler (L := partySpec n In Out) (R := netSpec NQ₂ R) f)
             (Machine.liftRightProgram (partySpec n In Out) ((A.handle adv).run s)) := by
-        dsimp only [Machine.liftRightProgram, ProbOracleComp.simulate]
-        rw [OracleComp.substitute_eq_interpret]
+        dsimp only [ProbOracleComp.simulate]
+        rw [Machine.liftRightProgram_eq_interpret, Machine.liftRightProgram_eq_interpret,
+          OracleComp.substitute_eq_interpret]
         erw [OracleComp.interpret_interpret, OracleComp.interpret_interpret]
         congr 1 with (k | nq) : 1
         · erw [OracleComp.interpret_query]

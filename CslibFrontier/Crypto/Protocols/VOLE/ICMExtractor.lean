@@ -1002,7 +1002,7 @@ theorem icmVerify_agrees_with_gate (s u : World) (p : ICMProof d n Stmt Key Bloc
       obtain ⟨_, _, he⟩ := hz
       cases he
       exact ⟨rfl, by simp [icmEntrySnapshot, h]⟩
-  simp only [liftLeft, OracleComp.runWith_substitute, OracleComp.runWith_query] at hv
+  simp only [liftLeft_eq_substitute, OracleComp.runWith_substitute, OracleComp.runWith_query] at hv
   let post (i : Fin (2 ^ d)) (b : Block × Block) (tr : ICMState Key Block) :=
     (i = P.hide z → b = p.request.coms i) ∧ (i ≠ P.hide z →
       (p.openKeys i, P.x₀, b.1) ∈ tr ∧ (p.openKeys i, P.x₁, b.2) ∈ tr)

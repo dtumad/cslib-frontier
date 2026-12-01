@@ -160,7 +160,7 @@ theorem eval_exec_askAdv_pingNet (b : Bool) (C : Finset (Fin 1)) (κ : ℕ) (z :
         let r ← queryNet (NetQ := RoutedNetQ 1 Unit Unit) (NetR := RoutedNetR Bool Unit) (.inr ())
         return (match r with | .inr () => true | .inl _ => false, s₀.1)) := rfl
   rw [hnet]
-  simp only [liftNet, Machine.liftRightProgram, OracleComp.interpret_bind,
+  simp only [liftNet, Machine.liftRightProgram_eq_interpret, OracleComp.interpret_bind,
     OracleComp.interpret_pure, ProbOracleComp.interpret_query,
     Machine.runFrom_bind, Machine.runFrom_query, Machine.runFrom_pure,
     corruptRouter_handle_inr_inr]

@@ -7,7 +7,7 @@ Authors: Samuel Schlesinger
 module
 -- upstream: candidate
 
-public import CslibFrontier.Languages.Probabilistic.Basic
+public import CslibFrontier.Languages.Probabilistic.Relabel
 
 /-!
 # Sums of oracle interfaces
@@ -18,8 +18,12 @@ uniform sampling on the left; a forger calling a signer and a hash function, and
 verifier oracles of an interactive protocol, are others.
 
 `OracleComp.sumHandler left right` answers the two kinds of call with handlers in the same monad,
-and `OracleComp.liftLeft` and `OracleComp.liftRight` embed a program over one side. Interpreting
-an embedded program uses only the corresponding handler (`interpret_sumHandler_liftLeft`).
+and `OracleComp.liftLeft` and `OracleComp.liftRight` embed a program over one side. The
+polynomial functor of `spec₁ ⊕ₒ spec₂` is the sum of the polynomial functors of `spec₁` and
+`spec₂`, and the two embeddings relabel a program along the injections `PFunctor.Lens.inl` and
+`PFunctor.Lens.inr`, so their sequencing and mapping laws are those of `PFunctor.FreeM.mapLens`.
+Interpreting an embedded program uses only the corresponding handler
+(`interpret_sumHandler_liftLeft`).
 
 ## Main definitions
 
@@ -53,11 +57,13 @@ universe u₁ u₂ u₃ v w w' x
 /-- The disjoint sum of two interfaces: a query of either, answered as there.
 
 The query types may live in independent universes. The response types share one universe because
-Lean does not coerce type terms into a maximum universe without changing their carriers. -/
+Lean does not coerce type terms into a maximum universe without changing their carriers.
+
+It is defined with `Sum.rec`, as the sum of two polynomial functors is, so the polynomial functor
+of `spec₁ ⊕ₒ spec₂` is `⟨ι₁, spec₁⟩ + ⟨ι₂, spec₂⟩` by definition. -/
 abbrev OracleSpec.sum {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleSpec.{u₁, v} ι₁)
-    (spec₂ : OracleSpec.{u₂, v} ι₂) : OracleSpec.{max u₁ u₂, v} (ι₁ ⊕ ι₂)
-  | .inl q => spec₁ q
-  | .inr q => spec₂ q
+    (spec₂ : OracleSpec.{u₂, v} ι₂) : OracleSpec.{max u₁ u₂, v} (ι₁ ⊕ ι₂) :=
+  @Sum.rec ι₁ ι₂ (fun _ => Type v) spec₁ spec₂
 
 @[inherit_doc] scoped infixr:65 " ⊕ₒ " => OracleSpec.sum
 
@@ -92,13 +98,27 @@ section Lift
 variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
   {spec₂ : OracleSpec.{u₂, v} ι₂} {α : Type w} {β : Type w'}
 
-/-- A program over the left interface, as a program over the sum. -/
+/-- A program over the left interface, as a program over the sum: the program relabelled along
+the left injection. -/
 def liftLeft (program : OracleComp spec₁ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  substitute (fun q => query (spec := spec₁ ⊕ₒ spec₂) (.inl q)) program
+  program.mapLens (PFunctor.Lens.inl (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
 
-/-- A program over the right interface, as a program over the sum. -/
+/-- A program over the right interface, as a program over the sum: the program relabelled along
+the right injection. -/
 def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  substitute (fun q => query (spec := spec₁ ⊕ₒ spec₂) (.inr q)) program
+  program.mapLens (PFunctor.Lens.inr (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
+
+/-- Embedding on the left replaces each query by the same query of the sum. -/
+theorem liftLeft_eq_substitute (program : OracleComp spec₁ α) :
+    liftLeft (spec₂ := spec₂) program =
+      substitute (fun q => query (spec := spec₁ ⊕ₒ spec₂) (.inl q)) program :=
+  mapLens_eq_substitute _ program
+
+/-- Embedding on the right replaces each query by the same query of the sum. -/
+theorem liftRight_eq_substitute (program : OracleComp spec₂ α) :
+    liftRight (spec₁ := spec₁) program =
+      substitute (fun q => query (spec := spec₁ ⊕ₒ spec₂) (.inr q)) program :=
+  mapLens_eq_substitute _ program
 
 /-- Lifting `pure a` from the left interface yields `pure a`. -/
 @[simp] theorem liftLeft_pure (a : α) :
@@ -113,7 +133,7 @@ def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spe
     (next : α → OracleComp spec₁ β) :
     liftLeft (spec₂ := spec₂) (PFunctor.FreeM.bind program next) =
       PFunctor.FreeM.bind (liftLeft program) fun a => liftLeft (next a) :=
-  substitute_bind _ _ _
+  PFunctor.FreeM.mapLens_bind _ _ _
 
 /-- `liftLeft` commutes with ordinary same-universe monadic bind `>>=`. -/
 @[simp] theorem liftLeft_bind {α β : Type w} (program : OracleComp spec₁ α)
@@ -127,7 +147,7 @@ def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spe
     (next : α → OracleComp spec₂ β) :
     liftRight (spec₁ := spec₁) (PFunctor.FreeM.bind program next) =
       PFunctor.FreeM.bind (liftRight program) fun a => liftRight (next a) :=
-  substitute_bind _ _ _
+  PFunctor.FreeM.mapLens_bind _ _ _
 
 /-- `liftRight` commutes with ordinary same-universe monadic bind `>>=`. -/
 @[simp] theorem liftRight_bind {α β : Type w} (program : OracleComp spec₂ α)
@@ -140,7 +160,7 @@ def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spe
 @[simp] theorem liftLeft_freeMMap (f : α → β) (program : OracleComp spec₁ α) :
     liftLeft (spec₂ := spec₂) (PFunctor.FreeM.map f program) =
       PFunctor.FreeM.map f (liftLeft program) :=
-  substitute_map _ _ _
+  PFunctor.FreeM.mapLens_map _ _ _
 
 /-- `liftLeft` commutes with ordinary same-universe functorial map `<$>`. -/
 @[simp] theorem liftLeft_map {α β : Type w} (f : α → β) (program : OracleComp spec₁ α) :
@@ -151,7 +171,7 @@ def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spe
 @[simp] theorem liftRight_freeMMap (f : α → β) (program : OracleComp spec₂ α) :
     liftRight (spec₁ := spec₁) (PFunctor.FreeM.map f program) =
       PFunctor.FreeM.map f (liftRight program) :=
-  substitute_map _ _ _
+  PFunctor.FreeM.mapLens_map _ _ _
 
 /-- `liftRight` commutes with ordinary same-universe functorial map `<$>`. -/
 @[simp] theorem liftRight_map {α β : Type w} (f : α → β) (program : OracleComp spec₂ α) :
@@ -161,12 +181,12 @@ def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spe
 /-- Lifting a single query `query q` from the left interface produces `query (.inl q)`. -/
 @[simp] theorem liftLeft_query (q : ι₁) :
     liftLeft (spec₂ := spec₂) (query q) = query (spec := spec₁ ⊕ₒ spec₂) (.inl q) :=
-  substitute_query _ _
+  rfl
 
 /-- Lifting a single query `query q` from the right interface produces `query (.inr q)`. -/
 @[simp] theorem liftRight_query (q : ι₂) :
     liftRight (spec₁ := spec₁) (query q) = query (spec := spec₁ ⊕ₒ spec₂) (.inr q) :=
-  substitute_query _ _
+  rfl
 
 end Lift
 
@@ -175,33 +195,22 @@ section HandlerSemantics
 variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
   {spec₂ : OracleSpec.{u₂, v} ι₂} {α : Type w}
 
-variable {m : Type v → Type x} [Monad m] [LawfulMonad m]
+variable {m : Type v → Type x} [Monad m]
 
 /-- An embedded left program uses only the left handler. -/
 @[simp] theorem interpret_sumHandler_liftLeft (left : (q : ι₁) → m (spec₁ q))
     (right : (q : ι₂) → m (spec₂ q)) {γ : Type v} (program : OracleComp spec₁ γ) :
-    interpret (sumHandler left right) (liftLeft program) = interpret left program := by
-  induction program with
-  | pure a => rfl
-  | liftBind q cont ih =>
-    change interpret (sumHandler left right)
-        (PFunctor.FreeM.bind (query (Sum.inl q)) fun a => liftLeft (cont a)) =
-      interpret left (PFunctor.FreeM.bind (query q) cont)
-    simp only [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query, ih]
+    interpret (sumHandler left right) (liftLeft program) = interpret left program :=
+  PFunctor.FreeM.liftM_mapLens_inl (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩) (sumHandler left right)
+    program
 
 /-- An embedded right program uses only the right handler. -/
 @[simp] theorem interpret_sumHandler_liftRight (left : (q : ι₁) → m (spec₁ q))
     (right : (q : ι₂) → m (spec₂ q)) {γ : Type v} (program : OracleComp spec₂ γ) :
-    interpret (sumHandler left right) (liftRight program) = interpret right program := by
-  induction program with
-  | pure a => rfl
-  | liftBind q cont ih =>
-    change interpret (sumHandler left right)
-        (PFunctor.FreeM.bind (query (Sum.inr q)) fun a => liftRight (cont a)) =
-      interpret right (PFunctor.FreeM.bind (query q) cont)
-    simp only [PFunctor.FreeM.bind_eq_bind, interpret_bind, interpret_query, ih]
+    interpret (sumHandler left right) (liftRight program) = interpret right program :=
+  PFunctor.FreeM.liftM_mapLens_inr (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩) (sumHandler left right)
+    program
 
-omit [LawfulMonad m] in
 /-- Interpretation distributes over the two sides of a combined handler. -/
 theorem interpret_sumHandler {κ : Type u₃} {target : OracleSpec.{u₃, v} κ}
     (oracle : (q : κ) → m (target q)) (left : (q : ι₁) → OracleComp target (spec₁ q))

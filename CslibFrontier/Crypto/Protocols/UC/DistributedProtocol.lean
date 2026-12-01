@@ -379,6 +379,7 @@ private theorem queriesSatisfy_liftAdversary_runFrom {AdvQ AdvR : Type}
     · erw [Machine.runFrom_query]
       change OracleComp.QueriesSatisfy _
         (Machine.liftRightProgram (partySpec n In Out) ((A.handle a).run sA))
+      rw [Machine.liftRightProgram_eq_interpret]
       refine OracleComp.IsCostBounded.interpret (cost := fun _ => 0) (fun q' => ?_)
         (OracleComp.IsCostBounded.of_forall_cost_eq_zero (fun _ => rfl) _)
       rcases q' with k | q'

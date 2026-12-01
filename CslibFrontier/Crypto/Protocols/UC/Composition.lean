@@ -499,8 +499,8 @@ private theorem runFrom_routeCorrupt_liftNet_liftSubNet
         (liftNet (liftSubNet program)) s =
       (fun a => (a, s)) <$> liftNet program := by
   dsimp only [liftNet]
-  rw [Machine.liftRightProgram, liftSubNet, OracleComp.interpret_interpret,
-    Machine.liftRightProgram]
+  rw [Machine.liftRightProgram_eq_interpret, liftSubNet, OracleComp.interpret_interpret,
+    Machine.liftRightProgram_eq_interpret]
   refine Machine.runFrom_interpret_of_forward (routeCorrupt C (hybridWrap M)) _ _
     (fun q s => ?_) program s
   cases q with

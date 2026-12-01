@@ -51,7 +51,7 @@ theorem liftAdaptiveNet_unifFin {Q R : Type} (k : ℕ) :
     Machine.liftRightProgram (adaptivePartySpec n In Out)
         (OracleComp.query (spec := probOracleSpec (netSpec Q R)) (Sum.inl k)) =
       ProbOracleComp.sample (ProbComp.unifFin k) := by
-  simp only [Machine.liftRightProgram, ProbOracleComp.sample, ProbComp.unifFin,
+  simp only [Machine.liftRightProgram_eq_interpret, ProbOracleComp.sample, ProbComp.unifFin,
     OracleComp.interpret_query, sumHandler, OracleComp.substitute_query]
 
 /-- Rewrite an adaptive network program to drop `.corrupt i` queries for `i ∉ C₀` (returning
@@ -145,7 +145,8 @@ private theorem liftAdaptiveNet_clampNetProgram (C₀ : Finset (Fin n)) {α : Ty
             (spec := probOracleSpec (adaptiveProtocolSpec n In Out NetQ NetR View)) (.inl k))
           (clampRouterHandler C₀))
         netProg := by
-  dsimp only [liftAdaptiveNet, Machine.liftRightProgram, clampNetProgram]
+  dsimp only [liftAdaptiveNet, clampNetProgram]
+  rw [Machine.liftRightProgram_eq_interpret]
   erw [OracleComp.interpret_interpret]
   refine congrArg₂ OracleComp.interpret (funext fun
     | .inl _ => rfl
@@ -164,7 +165,8 @@ private theorem runFrom_adaptiveRouter_clampNetProgram_static {α β : Type}
     ((adaptiveRouter .static P κ C₀).runFrom (liftAdaptiveNet (clampNetProgram C₀ netProg)) rs >>=
         f) =
       ((adaptiveRouter .static P κ C₀).runFrom (liftAdaptiveNet netProg) rs >>= g) := by
-  rw [liftAdaptiveNet_clampNetProgram]
+  rw [liftAdaptiveNet_clampNetProgram,
+    show liftAdaptiveNet netProg = _ from Machine.liftRightProgram_eq_interpret _ netProg]
   refine Machine.runFrom_interpret_intertwine
     (adaptiveRouter .static P κ C₀) (adaptiveRouter .static P κ C₀)
     (clampRouterHandler C₀)
@@ -414,7 +416,8 @@ private theorem closeEval_router_adaptive_le_clamp {α β : Type}
         (liftAdaptiveNet netProg) rs >>= f) y ≤
       closeEval ((adaptiveRouter .adaptive P κ C₀).runFrom
         (liftAdaptiveNet (clampNetProgram C₀ netProg)) rs >>= g) y := by
-  rw [liftAdaptiveNet_clampNetProgram]
+  rw [liftAdaptiveNet_clampNetProgram,
+    show liftAdaptiveNet netProg = _ from Machine.liftRightProgram_eq_interpret _ netProg]
   refine Machine.closeEval_runFrom_interpret_le_intertwine
     (adaptiveRouter .adaptive P κ C₀) (adaptiveRouter .adaptive P κ C₀)
     (fun q => ProbOracleComp.query (spec := adaptiveProtocolSpec n In Out NetQ NetR View) (.inr q))

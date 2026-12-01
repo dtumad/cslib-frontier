@@ -8,6 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Crypto.Protocols.UC.Machine
+public import CslibFrontier.Languages.Probabilistic.Oracle.Relabel
+import CslibFrontier.Languages.Probabilistic.QueryCount.Relabel
 import CslibFrontier.Languages.Probabilistic.QueryCount.Scale
 import CslibFrontier.Languages.Probabilistic.Simulation
 
@@ -45,7 +47,9 @@ most `m` calls, linked against a machine making at most `t` per activation, make
   `Cslib.Crypto.Protocols.UC.Machine.liftRight_comp`,
   `Cslib.Crypto.Protocols.UC.Machine.isQueryBounded_liftRightProgram`,
   `Cslib.Crypto.Protocols.UC.Machine.isBounded_liftRight`: lifting a right-port program or machine
-  past an arbitrary left-port interface.
+  past an arbitrary left-port interface. The program lift relabels the external queries along the
+  right injection (`ProbOracleComp.mapLens`), and
+  `Cslib.Crypto.Protocols.UC.Machine.liftRightProgram_eq_interpret` states it as an interpretation.
 
 ## References
 
@@ -224,46 +228,52 @@ section LiftRight
 variable {ιL ιR ιR₁ ιR₂ : Type} (L : ιL → Type)
   {R : ιR → Type} {R₁ : ιR₁ → Type} {R₂ : ιR₂ → Type} {β : Type}
 
-/-- Lift a program on `R` to a program on `L ⊕ₒ R`, preserving private samples. -/
+/-- Lift a program on `R` to a program on `L ⊕ₒ R`, preserving private samples: the program with
+its external queries relabelled along the right injection. -/
 @[expose] def liftRightProgram (program : ProbOracleComp R α) : ProbOracleComp (L ⊕ₒ R) α :=
-  OracleComp.interpret
-    (sumHandler
-      (fun k => OracleComp.query (spec := probOracleSpec (L ⊕ₒ R)) (Sum.inl k))
-      fun q => ProbOracleComp.query (Sum.inr q))
-    program
+  ProbOracleComp.mapLens (PFunctor.Lens.inr (P := ⟨ιL, L⟩) (Q := ⟨ιR, R⟩)) program
+
+/-- Lifting forwards each sampling request and sends each query to the right port. -/
+theorem liftRightProgram_eq_interpret (program : ProbOracleComp R α) :
+    liftRightProgram L program =
+      OracleComp.interpret
+        (sumHandler
+          (fun k => OracleComp.query (spec := probOracleSpec (L ⊕ₒ R)) (Sum.inl k))
+          fun q => ProbOracleComp.query (Sum.inr q))
+        program :=
+  ProbOracleComp.mapLens_eq_interpret _ program
 
 @[simp] theorem liftRightProgram_pure (a : α) :
-    liftRightProgram L (pure a : ProbOracleComp R α) = pure a := rfl
+    liftRightProgram L (pure a : ProbOracleComp R α) = pure a :=
+  ProbOracleComp.mapLens_pure _ a
 
 @[simp] theorem liftRightProgram_bind (program : ProbOracleComp R α)
     (next : α → ProbOracleComp R β) :
     liftRightProgram L (program >>= next) =
       liftRightProgram L program >>= fun a => liftRightProgram L (next a) :=
-  OracleComp.interpret_bind _ _ _
+  ProbOracleComp.mapLens_bind _ _ _
 
 @[simp] theorem liftRightProgram_map (f : α → β) (program : ProbOracleComp R α) :
     liftRightProgram L (f <$> program) = f <$> liftRightProgram L program :=
-  OracleComp.interpret_map _ _ _
+  ProbOracleComp.mapLens_map _ _ _
 
 /-- A right-port query becomes a query on the right branch of `L ⊕ₒ R`. -/
 @[simp] theorem liftRightProgram_query (q : ιR) :
     liftRightProgram L (ProbOracleComp.query (spec := R) q) =
       ProbOracleComp.query (spec := L ⊕ₒ R) (.inr q) :=
-  OracleComp.interpret_query _ _
+  ProbOracleComp.mapLens_query _ q
 
 /-- Private samples are unchanged by lifting. -/
 @[simp] theorem liftRightProgram_sample (program : ProbComp α) :
     liftRightProgram L (ProbOracleComp.sample (spec := R) program) =
-      ProbOracleComp.sample program := by
-  simp only [liftRightProgram, ProbOracleComp.interpret_sample]
-  exact (OracleComp.substitute_eq_interpret _ _).symm
+      ProbOracleComp.sample program :=
+  ProbOracleComp.mapLens_sample _ program
 
 /-- Lifting past `L` preserves the call budget of a program. -/
 theorem isQueryBounded_liftRightProgram {program : ProbOracleComp R α} {m : ℕ}
     (h : program.IsQueryBounded m) :
-    (liftRightProgram L program).IsQueryBounded m := by
-  refine OracleComp.IsCostBounded.interpret (fun q => ?_) h
-  cases q <;> exact OracleComp.IsCostBounded.query _
+    (liftRightProgram L program).IsQueryBounded m :=
+  h.mapLens _ fun _ => le_rfl
 
 /-- Lift a machine `M` from `R → E` to `L ⊕ₒ R → L ⊕ₒ E`, forwarding left-port queries
 unchanged and running right-port activations through `liftRightProgram`. -/

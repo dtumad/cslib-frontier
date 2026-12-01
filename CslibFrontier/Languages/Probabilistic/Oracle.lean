@@ -85,7 +85,8 @@ def sample (program : ProbComp α) : ProbOracleComp spec α :=
 
 /-- Sampling is the left embedding into the sum `unifSpec ⊕ₒ spec`. -/
 theorem sample_eq_liftLeft (program : ProbComp α) :
-    sample (spec := spec) program = OracleComp.liftLeft program := rfl
+    sample (spec := spec) program = OracleComp.liftLeft program :=
+  (OracleComp.liftLeft_eq_substitute program).symm
 
 /-- Make one external call, whose reply may determine later sampling or queries. -/
 def query (q : Query) : ProbOracleComp spec (spec q) := OracleComp.query (Sum.inr q)
@@ -100,6 +101,7 @@ variable {State : Type} {m : Type → Type v} [Monad m] [LawfulMonad m]
     OracleComp.interpret (sumHandler random oracle) (query q) = oracle q :=
   OracleComp.interpret_query _ _
 
+omit [LawfulMonad m] in
 /-- Embedded closed programs use only the sampling component of the combined handler. -/
 @[simp] theorem interpret_sample {α : Type} (random : (n : ℕ) → m (Fin (n + 1)))
     (oracle : (q : Query) → m (spec q)) (program : ProbComp α) :
