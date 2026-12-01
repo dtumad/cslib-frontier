@@ -40,6 +40,7 @@ import CslibFrontier.Tactic.EncLen
 import CslibFrontier.Tactic.Negligible
 import CslibFrontier.Tactic.PolyTime
 import CslibFrontier.Tactic.PPT
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Asymptotic EUF-CMA and SUF-CMA security of native BLS signatures from co-CDH
@@ -954,12 +955,9 @@ private theorem runWith_pure_interpret_rawWordSpec {Store α : Type}
     ProbOracleComp.runWith (fun req st => PMF.pure (handler req st))
         (OracleComp.interpret (fun req => ProbOracleComp.query req) prog) st =
       PMF.pure ((OracleComp.interpret handler prog).run st) := by
-  induction prog using OracleComp.induction generalizing st with
-  | pure a => rfl
-  | query_bind q cont ih =>
-    simp only [PFunctor.FreeM.bind_eq_bind, OracleComp.interpret_bind, OracleComp.interpret_query,
-      ProbOracleComp.runWith_bind, ProbOracleComp.runWith_query, PMF.pure_bind, StateT.run_bind]
-    exact ih _ _
+  rw [ProbOracleComp.runWith_eq_run_interpret, OracleComp.interpret_interpret]
+  simp only [ProbOracleComp.interpret_query]
+  exact OracleComp.run_interpret_pure_oracle (m := PMF) handler prog st
 
 private theorem coCdhExperiment_blsBanked_det
     (P : DecodablePairingGroupFamily) (d : P.G₀.Desc)
