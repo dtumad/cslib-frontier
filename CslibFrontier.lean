@@ -3817,6 +3817,7 @@ public import CslibFrontier.DataStructure.Dictionary.WordRAM.SuccinctWhpTickHeal
 public import CslibFrontier.Computability.Complexity.Problems.NCL.QBF.PolyTime.Emit
 public import CslibFrontier.Computability.Complexity.RealAlgebraic.RootIsolation
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.StepMachine.Comp
+public import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
 public import CslibFrontier.Computability.Complexity.Problems.NCL.ConstraintGraph.SelectorNetwork.Emission
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.UniformGram
 public import CslibFrontier.Computability.Circuit.Boolean.Iteration.CounterChart.Basic

@@ -13,7 +13,7 @@ public import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
 public import CslibFrontier.Languages.Probabilistic.QueryCount
 public import CslibFrontier.Languages.Probabilistic.Sum
 public import Cslib.Probability.PMF
-import CslibFrontier.Languages.Probabilistic.Settled
+import CslibFrontier.Languages.Probabilistic.RandomOracle.Replay
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Bind
 
@@ -244,22 +244,8 @@ theorem length_le_of_mem_support_oracle {q : Query} {cache : List (Query × Dige
 /-- Every cache transition of `oracle` preserves existing bindings and stores `d` at `q`. -/
 theorem lookup_mono_of_mem_support_oracle {q : Query} {c c₁ : List (Query × Digest)} {d : Digest}
     (h : (d, c₁) ∈ ((oracle Digest q).run c).support) :
-    (∀ q' d', c.lookup q' = some d' → c₁.lookup q' = some d') ∧ c₁.lookup q = some d := by
-  refine ⟨?_, lookup_of_mem_support_oracle h⟩
-  cases hl : c.lookup q with
-  | some d₀ =>
-    rw [run_oracle_of_lookup_eq_some hl, PMF.mem_support_pure_iff] at h
-    rcases Prod.mk.inj h with ⟨_, rfl⟩
-    exact fun _ _ hq => hq
-  | none =>
-    rw [run_oracle_of_lookup_eq_none hl, PMF.mem_support_bind_iff] at h
-    obtain ⟨d₁, -, hp⟩ := h
-    rw [PMF.mem_support_pure_iff] at hp
-    rcases Prod.mk.inj hp with ⟨_, rfl⟩
-    intro q' d' hq'
-    by_cases hqq : q' = q
-    · subst hqq; rw [hl] at hq'; cases hq'
-    · simpa [List.lookup, beq_false_of_ne hqq] using hq'
+    (∀ q' d', c.lookup q' = some d' → c₁.lookup q' = some d') ∧ c₁.lookup q = some d :=
+  RandomOracle.lookup_mono_of_mem_support_memoize (fun _ => PMF.uniformOfFintype Digest) h
 
 /-- Running an `OracleComp` against `oracle Digest` preserves existing cache entries, and the same
 program deterministically replays `(a, cFinal)` on any extending cache `cFinal`. -/
@@ -271,13 +257,9 @@ theorem interpret_oracle_mono_and_replay {α : Type}
       ∀ cFinal : List (Query × Digest),
         (∀ q d, c'.lookup q = some d → cFinal.lookup q = some d) →
         (interpret (oracle Digest) prog).run cFinal = PMF.pure (a, cFinal) := by
-  rw [← runWith_eq_run_interpret] at hrun
-  obtain ⟨hmono, hsettled⟩ := admits_and_interpret_eq_some_of_mem_support_runWith (oracle Digest)
-    (fun q => c'.lookup q) (fun cache => ∀ q d, cache.lookup q = some d → c'.lookup q = some d)
-    (fun q _ _ _ hstep hnext =>
-      have h := lookup_mono_of_mem_support_oracle hstep
-      ⟨fun q' d' hq' => hnext q' d' (h.1 q' d' hq'), hnext q _ h.2⟩)
-    prog hrun fun _ _ h => h
+  obtain ⟨hmono, hsettled⟩ :=
+    RandomOracle.lookup_mono_and_interpret_lookup_eq_some_of_mem_support_run_memoize
+      (fun _ => PMF.uniformOfFintype Digest) prog hrun
   exact ⟨hmono, fun cFinal hext =>
     run_interpret_eq_pure_of_interpret_eq_some (oracle Digest) (fun q => c'.lookup q) cFinal
       (fun q d h => run_oracle_of_lookup_eq_some (hext q d h)) prog hsettled⟩
