@@ -47,21 +47,21 @@ The native shared-band preparation selectively adapts the band-array and all-ban
 organization from that same pinned source. Anthropic, PBC credit is retained in
 BandProgram.lean; its native mask scans, dense inverse table and execution proofs are new.
 
+The lenses between polynomial functors and the relabelling of free programs in
+CslibFrontier/Foundations/Data/PFunctor/Lens.lean and
+CslibFrontier/Foundations/Data/PFunctor/Free/Lens.lean are copied from the branch
+dtumad/pfunctor-lens of dtumad/cslib, revision
+ca119d2a4cbdb6b9443f2a9dc783fa1319952515, which ports them from
+PolyFun/PFunctor/Basic.lean, PolyFun/PFunctor/Lens/Basic.lean and PolyFun/PFunctor/Free/Basic.lean
+in Verified-zkEVM/PolyFun, revision cb4fc8a738531aa4b00e62689505f1ac85d3db6e.
+Copyright (c) 2026 PolyFun Contributors. Authors: Quang Dao, Devon Tuma. Licensed under the Apache
+License, Version 2.0.
+
 The equivalence and evaluation laws in
 CslibFrontier/Computability/DecisionTree/FreeM.lean are adapted from
 PolyFunFrontier/PolyFunFrontier/PFunctor/Free/DecisionTree.lean in Verified-zkEVM/PolyFun,
 revision 713d8857e49d20927c1447b3ba7397acc5537319.
 Copyright (c) 2026 PolyFun Contributors. Author: Devon Tuma. Licensed under the Apache
-License, Version 2.0.
-
-The lenses between polynomial functors and the relabelling of free programs in
-CslibFrontier/Foundations/Data/PFunctor/Lens.lean and
-CslibFrontier/Foundations/Data/PFunctor/Free/Lens.lean are copied from the branch
-dtumad/pfunctor-lens of dtumad/cslib, revision
-219db5ae6d5213558cfa308f3066a988600a46d7, which ports them from
-PolyFun/PFunctor/Basic.lean, PolyFun/PFunctor/Lens/Basic.lean and PolyFun/PFunctor/Free/Basic.lean
-in Verified-zkEVM/PolyFun, revision cb4fc8a738531aa4b00e62689505f1ac85d3db6e.
-Copyright (c) 2026 PolyFun Contributors. Authors: Quang Dao, Devon Tuma. Licensed under the Apache
 License, Version 2.0.
 
 The SQL semantics in CslibFrontier/Languages/SQL/, its tests in CslibFrontierTests/Languages/SQL/
