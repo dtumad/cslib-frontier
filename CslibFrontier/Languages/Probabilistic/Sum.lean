@@ -20,8 +20,8 @@ verifier oracles of an interactive protocol, are others.
 `OracleComp.sumHandler left right` answers the two kinds of call with handlers in the same monad,
 and `OracleComp.liftLeft` and `OracleComp.liftRight` embed a program over one side. The
 polynomial functor of `spec₁ ⊕ₒ spec₂` is the sum of the polynomial functors of `spec₁` and
-`spec₂`, and the two embeddings relabel a program along the injections `PFunctor.Lens.inl` and
-`PFunctor.Lens.inr`, so their sequencing and mapping laws are those of `PFunctor.FreeM.mapLens`.
+`spec₂`, and the two embeddings relabel a program along the injections `OracleSpec.inlLens` and
+`OracleSpec.inrLens`, so their sequencing and mapping laws are those of `PFunctor.FreeM.mapLens`.
 Interpreting an embedded program uses only the corresponding handler
 (`interpret_sumHandler_liftLeft`).
 
@@ -29,6 +29,7 @@ Interpreting an embedded program uses only the corresponding handler
 
 * `Cslib.OracleSpec.sum`, notation `spec₁ ⊕ₒ spec₂`: the disjoint sum of two interfaces.
 * `Cslib.OracleSpec.empty`: the interface without queries.
+* `Cslib.OracleSpec.inlLens`, `Cslib.OracleSpec.inrLens`: the two injections into a sum, as lenses.
 * `Cslib.OracleComp.sumHandler`: answer the two sides with separate handlers.
 * `Cslib.OracleComp.liftLeft`, `Cslib.OracleComp.liftRight`: embed a program over one side.
 
@@ -70,6 +71,21 @@ abbrev OracleSpec.sum {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleS
 /-- The interface without queries, for a party that uses no oracle. -/
 abbrev OracleSpec.empty : OracleSpec.{0, v} Empty := fun q => q.elim
 
+/-- The left injection of an interface into a sum of interfaces, as a lens. It names both
+interfaces, which `PFunctor.Lens.inl` cannot infer from a sum written with `⊕ₒ`, and it is
+reducible, so that a query of an embedded program is seen as `Sum.inl q`. -/
+@[reducible, simps]
+def OracleSpec.inlLens {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
+    {spec₂ : OracleSpec.{u₂, v} ι₂} : PFunctor.Lens ⟨ι₁, spec₁⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
+  ⟨Sum.inl, fun _ => id⟩
+
+/-- The right injection of an interface into a sum of interfaces, as a lens; see
+`OracleSpec.inlLens`. -/
+@[reducible, simps]
+def OracleSpec.inrLens {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
+    {spec₂ : OracleSpec.{u₂, v} ι₂} : PFunctor.Lens ⟨ι₂, spec₂⟩ ⟨ι₁ ⊕ ι₂, spec₁ ⊕ₒ spec₂⟩ :=
+  ⟨Sum.inr, fun _ => id⟩
+
 namespace OracleComp
 
 section Handler
@@ -101,12 +117,12 @@ variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v}
 /-- A program over the left interface, as a program over the sum: the program relabelled along
 the left injection. -/
 def liftLeft (program : OracleComp spec₁ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  program.mapLens (PFunctor.Lens.inl (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
+  program.mapLens OracleSpec.inlLens
 
 /-- A program over the right interface, as a program over the sum: the program relabelled along
 the right injection. -/
 def liftRight (program : OracleComp spec₂ α) : OracleComp (spec₁ ⊕ₒ spec₂) α :=
-  program.mapLens (PFunctor.Lens.inr (P := ⟨ι₁, spec₁⟩) (Q := ⟨ι₂, spec₂⟩))
+  program.mapLens OracleSpec.inrLens
 
 /-- Embedding on the left replaces each query by the same query of the sum. -/
 theorem liftLeft_eq_substitute (program : OracleComp spec₁ α) :
