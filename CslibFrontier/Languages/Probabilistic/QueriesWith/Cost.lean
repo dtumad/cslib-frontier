@@ -54,16 +54,23 @@ section Lift
 
 variable {ι₁ ι₂ : Type} {spec₁ : OracleSpec ι₁} {spec₂ : OracleSpec ι₂} {α : Type}
 
+/-- The requests of a relabelled program are the translated requests of the original, when each
+reply is decoded by the lens. -/
+theorem queriesWith_mapLens {ι κ : Type} {spec : OracleSpec ι} {target : OracleSpec κ}
+    (l : PFunctor.Lens ⟨ι, spec⟩ ⟨κ, target⟩) (answer : (q : κ) → target q)
+    (prog : OracleComp spec α) :
+    queriesWith answer (prog.mapLens l) =
+      (queriesWith (fun q => l.toFunB q (answer (l.toFunA q))) prog).map l.toFunA := by
+  induction prog using PFunctor.FreeM.induction with
+  | pure a => rfl
+  | lift_bind q cont ih => exact congrArg (l.toFunA q :: ·) (ih _)
+
 /-- The requests of an embedded left program are its own requests, on the left. -/
 theorem queriesWith_liftLeft (o₁ : (q : ι₁) → spec₁ q) (o₂ : (q : ι₂) → spec₂ q)
     (prog : OracleComp spec₁ α) :
     queriesWith (sumPure o₁ o₂) (liftLeft (spec₂ := spec₂) prog) =
-      (queriesWith o₁ prog).map Sum.inl := by
-  induction prog using OracleComp.induction with
-  | pure a => rfl
-  | query_bind q cont ih =>
-    simp only [liftLeft_freeMBind, liftLeft_query]
-    exact congrArg (Sum.inl q :: ·) (ih (o₁ q))
+      (queriesWith o₁ prog).map Sum.inl :=
+  queriesWith_mapLens _ _ prog
 
 end Lift
 
