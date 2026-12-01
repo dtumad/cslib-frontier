@@ -5,7 +5,7 @@ Authors: Quang Dao, Devon Tuma
 -/
 
 module
--- upstream: vendored dtumad:dtumad/pfunctor-lens @219db5ae (unsubmitted)
+-- upstream: vendored dtumad:dtumad/pfunctor-lens @ca119d2a (unsubmitted)
 
 public import Cslib.Foundations.Data.PFunctor.Free
 public import CslibFrontier.Foundations.Data.PFunctor.Lens
