@@ -37,6 +37,7 @@ import CslibFrontier.Tactic.EncLen
 import CslibFrontier.Tactic.Negligible
 import CslibFrontier.Tactic.PolyTime
 import CslibFrontier.Tactic.PPT
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Computational PRF and MAC Security for CBC-MAC and Length-Prepended CBC-MAC
@@ -1045,17 +1046,6 @@ theorem eval_prfRealGame_lengthPrependedToPrfDistinguisher
       by_cases hv : lpBlockValid L n request.2 = true <;>
         simp [hv, hkey, run_cbcMacQueries, cbcMacWord_prfOracle_eq hlen hkey, cbcMacFamily]
 
-private theorem interpret_pmf_pure_eq {Q α : Type} {spec : Q → Type} (f : (q : Q) → spec q) :
-    ∀ tree : OracleComp spec α,
-      OracleComp.interpret (fun q => PMF.pure (f q)) tree =
-        PMF.pure (OracleComp.interpret (m := Id) f tree)
-  | .pure _ => rfl
-  | .liftBind q next => by
-    change (OracleComp.interpret (fun q => PMF.pure (f q)) (OracleComp.query q >>= next)) = _
-    rw [OracleComp.interpret_bind, OracleComp.interpret_query]
-    simp only [PMF.monad_bind_eq_bind, PMF.pure_bind]
-    exact interpret_pmf_pure_eq f (next (f q))
-
 private theorem eval_table_run_eq_coinLaw_bind {Q : Type} {w : ℕ} {τ : Type*} (μ : PMF τ)
     (table : τ → Q → BitString w) (program : ProbOracleComp (fun _ : Q => BitString w) Bool) :
     (μ.bind fun t => ProbComp.eval (program.run fun q => pure (table t q))) =
@@ -1064,8 +1054,11 @@ private theorem eval_table_run_eq_coinLaw_bind {Q : Type} {w : ℕ} {τ : Type*}
           PMF.pure (OracleComp.interpret (m := Id) (table t) tree) := by
   refine congrArg (μ.bind) (funext fun t => ?_)
   rw [ProbOracleComp.eval_run]
-  simp only [ProbComp.eval_pure, PMF.bind_map, Function.comp_def,
-    ← fun ω => interpret_pmf_pure_eq (table t) (ProbOracleComp.fixCoins program ω)]
+  have hpure (tree : OracleComp (fun _ : Q => BitString w) Bool) :
+      PMF.pure (OracleComp.interpret (m := Id) (table t) tree) =
+        OracleComp.interpret (fun q => PMF.pure (table t q)) tree :=
+    (OracleComp.interpret_pure_oracle (m := PMF) (table t) tree).symm
+  simp only [ProbComp.eval_pure, PMF.bind_map, Function.comp_def, hpure]
   exact (ProbOracleComp.bind_interpret_fixCoins program (table t)).symm
 
 private theorem take_randomFunctionOracle_ofFn {n : ℕ} (g : BitString n → BitString n)

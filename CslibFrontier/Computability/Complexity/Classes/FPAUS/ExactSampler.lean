@@ -35,6 +35,7 @@ import CslibFrontier.Probability.Option
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Tactic.EncLen
+import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 
 /-!
 # Exact uniform sampling from exact counts on self-reducible families
@@ -971,14 +972,9 @@ private theorem interpret_sumHandler_query_pure {β : Type}
     OracleComp.interpret (OracleComp.sumHandler ProbComp.unifFin (fun req => pure (answer req)))
       (OracleComp.interpret ProbOracleComp.query w) =
       pure (OracleComp.interpret (m := Id) answer w) := by
-  induction w with
-  | pure a => rfl
-  | liftBind req cont ih =>
-    change OracleComp.interpret
-        (OracleComp.sumHandler ProbComp.unifFin (fun r => pure (answer r)))
-        (ProbOracleComp.query req >>= fun a => OracleComp.interpret ProbOracleComp.query (cont a)) =
-      pure (OracleComp.interpret (m := Id) answer (cont (answer req)))
-    rw [OracleComp.interpret_bind, ProbOracleComp.interpret_query, pure_bind, ih]
+  rw [OracleComp.interpret_interpret]
+  simp only [ProbOracleComp.interpret_query]
+  exact OracleComp.interpret_pure_oracle answer w
 
 /-- Interpreting `boundedConditionalOracleSample` against a deterministic word handler `answer`
 produces the exact same `ProbComp` as `boundedConditionalSample` with counter
