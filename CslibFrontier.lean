@@ -3790,6 +3790,7 @@ public import CslibFrontier.Computability.Complexity.Problems.Graph.ClosedPassag
 public import CslibFrontier.Algorithms.Reachability.DoubleCounting.Scan.BoundedWalk
 public import CslibFrontier.Crypto.Negligible.InversePolynomial
 public import CslibFrontier.Foundations.Analysis.ODE.LaplaceTransferFunction
+public import CslibFrontier.Languages.Probabilistic.Oracle.Relabel
 public import CslibFrontier.Crypto.Computational.DiffieHellman.GapCDH.Assumption
 public import CslibFrontier.Logics.Propositional.Pigeonhole.Variants
 public import CslibFrontier.Computability.Circuit.Boolean.Broadcast
