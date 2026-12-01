@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Languages.Probabilistic.RandomOracle
 public import CslibFrontier.Languages.Probabilistic.Settled
+import CslibFrontier.Foundations.Data.List.SortedAssoc
 
 /-!
 # Runs of a memoized sampler are settled by the final cache
@@ -54,7 +55,7 @@ theorem lookup_mono_of_mem_support_memoize (distribution : Query → PMF Value) 
     · subst hqk
       rw [hnone] at hq
       cases hq
-    · simpa [List.lookup, beq_false_of_ne hqk] using hq
+    · rwa [List.lookup_cons_of_ne hqk]
 
 /-- A supported run of a memoized sampler keeps every lookup of the initial cache, and the lookups
 of the final cache settle the program at the run's result. -/
