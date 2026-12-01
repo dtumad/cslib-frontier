@@ -1528,6 +1528,7 @@ public import CslibFrontier.GameTheory.Bimatrix.CoNPBarrier
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.OutputToTape
 public import CslibFrontier.Computability.GenericRAM.Signed.Fits
 public import CslibFrontier.Computability.Circuit.Fusion.Encoding
+public import CslibFrontier.Languages.Probabilistic.QueryCount.Relabel
 public import CslibFrontier.Foundations.Data.BitString.Parity.Weight
 public import CslibFrontier.Algorithms.WordRAM.ExactTriangle.PreparationInput
 public import CslibFrontier.Computability.Complexity.Problems.SAT.Planar.PairedCompile
@@ -5490,6 +5491,7 @@ public import CslibFrontier.Logics.Propositional.CNF.Branching
 public import CslibFrontier.Computability.Complexity.FineGrained.PPSZ.Defs
 public import CslibFrontier.Logics.SecondOrder.Horn
 public import CslibFrontier.Algorithms.Lean.EdgeCSP.Blossom.Ports
+public import CslibFrontier.Languages.Probabilistic.Relabel
 public import CslibFrontier.Algorithms.WordRAM.OptimalBST
 public import CslibFrontier.Computability.Circuit.Boolean.IncidenceCNF.Selector
 public import CslibFrontier.Algorithms.WordRAM.VariableElimination.InitFactors

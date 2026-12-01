@@ -7,8 +7,7 @@ Authors: Samuel Schlesinger
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.PFunctor.Free.Lens
-public import CslibFrontier.Languages.Probabilistic.Basic
+public import CslibFrontier.Languages.Probabilistic.Relabel
 
 /-!
 # Sums of oracle interfaces
@@ -71,7 +70,6 @@ abbrev OracleSpec.sum {ι₁ : Type u₁} {ι₂ : Type u₂} (spec₁ : OracleS
 /-- The interface without queries, for a party that uses no oracle. -/
 abbrev OracleSpec.empty : OracleSpec.{0, v} Empty := fun q => q.elim
 
-
 namespace OracleComp
 
 section Handler
@@ -99,19 +97,6 @@ section Lift
 
 variable {ι₁ : Type u₁} {ι₂ : Type u₂} {spec₁ : OracleSpec.{u₁, v} ι₁}
   {spec₂ : OracleSpec.{u₂, v} ι₂} {α : Type w} {β : Type w'}
-
-/-- Relabelling along a lens replaces each query by one query of the target interface and
-decodes its reply. -/
-theorem mapLens_eq_substitute {ι : Type u₁} {κ : Type u₂} {spec : OracleSpec.{u₁, v} ι}
-    {target : OracleSpec.{u₂, x} κ} (l : PFunctor.Lens ⟨ι, spec⟩ ⟨κ, target⟩)
-    (program : OracleComp spec α) :
-    program.mapLens l =
-      substitute (fun q => PFunctor.FreeM.map (l.toFunB q) (query (spec := target) (l.toFunA q)))
-        program := by
-  induction program with
-  | pure a => rfl
-  | liftBind q cont ih =>
-    exact congrArg (PFunctor.FreeM.liftBind (P := ⟨κ, target⟩) (l.toFunA q)) (funext fun b => ih _)
 
 /-- A program over the left interface, as a program over the sum: the program relabelled along
 the left injection. -/
