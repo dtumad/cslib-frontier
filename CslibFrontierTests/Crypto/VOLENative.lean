@@ -149,10 +149,10 @@ private theorem falseView_real : falseView ∈
           maskedMulCheckReply leftWire leftWire outWire falseWitness c.u c.v (fun _ => true),
             ()), ())) := by
     rw [maskedMulCheckReceiverView_eq_run, voleWorld_eval]
-    simp [Receiver.strategy, constantReceiver, maskedMulCheck, qsMaskedCheck, liftProver,
-      liftVerifier, runAgainst, ProverStrategy.hoist, VerifierStrategy.hoist,
-      maskedMulCheckSpec, qsMaskedCheckSpec, threeMoveSpec, ProbOracleComp.query,
-      ProbOracleComp.sample, OracleComp.sumHandler, VOLECorrelation.senderView,
+    simp [Receiver.strategy, constantReceiver, maskedMulCheck, qsMaskedCheck,
+      runAgainst, ProverStrategy.hoist, VerifierStrategy.hoist,
+      maskedMulCheckSpec, qsMaskedCheckSpec, threeMoveSpec, interp_norm,
+      VOLECorrelation.senderView,
       maskedMulCheckReply_eq_qsMaskedCheckReply, PMF.map, Function.comp_def]
     rfl
   rw [hrun]

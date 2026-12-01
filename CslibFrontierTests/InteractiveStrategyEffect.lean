@@ -105,28 +105,21 @@ noncomputable def roleWorld : World calls calls where
 
 noncomputable def roleProgram :
     ProbOracleComp (calls ⊕ₒ calls) (Transcript coinRounds × Unit × CoinView) := do
-  let v ← liftVerifier roleReceiver
-  let p ← liftProver roleSender
-  runAgainst coinRounds (ProverStrategy.hoist liftProver coinRounds p)
-    (VerifierStrategy.hoist liftVerifier coinRounds v)
+  let v ← roleReceiver.mapLens OracleSpec.inrLens.withCoins
+  let p ← roleSender.mapLens OracleSpec.inlLens.withCoins
+  runAgainst coinRounds (ProverStrategy.hoist (·.mapLens OracleSpec.inlLens.withCoins) coinRounds p)
+    (VerifierStrategy.hoist (·.mapLens OracleSpec.inrLens.withCoins) coinRounds v)
 
 /-- The receiver retains the same private coin after a later oracle read and the sender's reply. -/
 example : roleWorld.eval roleProgram = (PMF.uniformOfFintype Bool).map (fun coin =>
     ((1, coin, (if coin then 4 else 3), ()), (),
       (100, 102, 104, coin, (if coin then 4 else 3)))) := by
   change (ProbOracleComp.runWith (State := Nat) roleWorld.impl roleProgram 0).map Prod.fst = _
-  have hcoin : OracleComp.interpret ProbComp.unifOracle (ProbComp.uniform Bool) =
-      PMF.uniformOfFintype Bool := ProbComp.eval_uniform Bool
-  simp only [roleProgram, roleSender, roleReceiver, liftProver, liftVerifier,
-    ProverStrategy.hoist, VerifierStrategy.hoist, runAgainst, roleWorld,
-    ProbOracleComp.runWith_interpret, runWith_norm, pmf_norm]
-  simp only [OracleComp.sumHandler,
-    ProbOracleComp.runWith, ProbOracleComp.query, ProbOracleComp.sample,
-    OracleComp.runWith_substitute, OracleComp.runWith_memoryless,
-    OracleComp.evalWith_eq_interpret,
-    runWith_norm, pmf_norm]
-  rw [hcoin]
-  simp only [pmf_norm, Nat.reduceAdd]
+  simp only [roleProgram, roleSender, roleReceiver, ProverStrategy.hoist, VerifierStrategy.hoist,
+    runAgainst, roleWorld, PFunctor.FreeM.mapLens_pure, PFunctor.FreeM.mapLens_bind',
+    ProbOracleComp.mapLens_withCoins_query, ProbOracleComp.mapLens_withCoins_sample,
+    OracleSpec.inlLens_toFunA, OracleSpec.inrLens_toFunA, id_map, runWith_norm, pmf_norm,
+    ProbComp.eval_uniform, Nat.reduceAdd]
   exact PMF.bind_pure_comp _ _
 
 end CslibFrontierTests.InteractiveStrategyEffect

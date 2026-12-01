@@ -303,9 +303,9 @@ private theorem maskedMulCheck_eval_run (left right output : ι → Fin n) (w : 
   simp only [voleWorld_eval, Reduction.run, Verifier.execute, maskedMulCheck_output,
     qsMaskedCheck_output, PMF.map_bind, pmf_norm, interp_norm]
   congr 1 with c : 1
-  simp only [maskedMulCheck, qsMaskedCheck, liftProver, runStrategy, maskedMulCheckSpec,
+  simp only [maskedMulCheck, qsMaskedCheck, runStrategy, maskedMulCheckSpec,
     qsMaskedCheckSpec, threeMoveSpec, interp_norm, pmf_norm,
-    VOLECorrelation.senderView, ProbOracleComp.query, OracleComp.sumHandler]
+    VOLECorrelation.senderView]
   congr 1 with r : 1
   have hiff := maskedMulCheckAccepts_iff_qsMaskedCheckAccepts left right output
     (c.receiverView.1, c.receiverView.2)
@@ -333,10 +333,9 @@ theorem maskedMulCheckView_eq_run (left right output : ι → Fin n) (w : Fin n 
     Verifier.execute, maskedMulCheck_output, qsMaskedCheck_output, PMF.map_bind, pmf_norm,
     interp_norm]
   congr 1 with c : 1
-  simp only [maskedMulCheck, qsMaskedCheck, liftProver, runStrategy, maskedMulCheckSpec,
+  simp only [maskedMulCheck, qsMaskedCheck, runStrategy, maskedMulCheckSpec,
     qsMaskedCheckSpec, threeMoveSpec, interp_norm, pmf_norm,
-    VOLECorrelation.senderView, ProbOracleComp.query, OracleComp.sumHandler,
-    qsTranscriptToMasked]
+    VOLECorrelation.senderView, qsTranscriptToMasked]
 
 /-- Witness-free simulation of the receiver's complete private share and public transcript,
 directly specializing `qsMaskedCheckSimulate 2` via `qsTranscriptToMasked`. -/

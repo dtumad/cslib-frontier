@@ -43,10 +43,8 @@ fallback is used only on rejected serial calls; the execution bridge proves it i
 this scheduler's supported commit runs. -/
 def exchange (values : Fin 4 → Bool) (index : Fin 4) :
     ProbOracleComp (senderSpec ⊕ₒ receiverSpec) ((i : Fin 2) → ot14Spec.Answer () i) := do
-  let _ ← Interactive.liftProver
-    (ProbOracleComp.query (spec := senderSpec) (.table values, []))
-  let value ← Interactive.liftVerifier
-    (ProbOracleComp.query (spec := receiverSpec) (.select index))
+  let _ ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inl (.table values, []))
+  let value ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr (.select index))
   return Fin.cases () (fun _ => value.getD false)
 
 /-- The common receiver recursion executes both party calls through the serial world. Neither
@@ -74,13 +72,13 @@ noncomputable def receiverAdapter {State Later Output : Type}
       (Phased.Observation × Phased.Observation × (Fin k → Fin 4 × Bool) ×
         State × Later × Option (Bool × List Bool) × Output) := do
   let (masks, transcript, final) ← receiverCommitAdapter choose receive b k st
-  let _ ← Interactive.liftProver (ProbOracleComp.query (spec := senderSpec) (.seal, []))
-  let (received, _) ← Interactive.liftVerifier (ProbOracleComp.query (spec := receiverSpec) .poll)
+  let _ ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inl (.seal, []))
+  let (received, _) ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr .poll)
   let (release, later) ← ProbOracleComp.sample (plan transcript final)
-  let _ ← Interactive.liftProver (ProbOracleComp.query (spec := senderSpec)
-    (if release then (.open b, openingWord (opening b masks)) else (.abort, [])))
-  let (_, observed) ← Interactive.liftVerifier (ProbOracleComp.query (spec := receiverSpec) .poll)
-  let raw ← Interactive.liftVerifier (ProbOracleComp.query (spec := receiverSpec) .readOpening)
+  let _ ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec)
+    (.inl (if release then (.open b, openingWord (opening b masks)) else (.abort, [])))
+  let (_, observed) ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr .poll)
+  let raw ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr .readOpening)
   let pairs := (decodeOpening k (({ submission := raw } : Session).opening k)).map Prod.snd
   let out ← ProbOracleComp.sample (finish transcript final later observed pairs)
   return (received, observed, transcript, final, later, raw, out)
@@ -96,7 +94,7 @@ private theorem run_exchange (k : ℕ) (s : Store) (values : Fin 4 → Bool) (in
           receipts := s.receipts ++ [(index, values index)] }) := by
   simp only [interp_norm, pmf_norm, Nat.reduceAdd, world, handler, Store.send, Session.advance,
     Bool.or_eq_true, ot14World, Fin.isValue, bind_pure_comp, map_pure, ot14Answer, exchange,
-    Interactive.liftProver, Interactive.liftVerifier, ProbOracleComp.runWith_bind,
+    ProbOracleComp.runWith_bind,
     ProbOracleComp.runWith_query, hstop, Bool.false_eq_true, ite_false, hseal, hpending, hlen,
     ite_true, ProbOracleComp.runWith_map, or_self, Prod.map_apply, id_eq]
   rfl
@@ -198,7 +196,7 @@ theorem eval_receiverAdapter {State Later Output : Type}
     rw [List.map_ofFn, List.map_ofFn, openPairs_decodeOpening, decodeOpening_openingWord]
     simp [openResult, Function.comp_def, ha]
   simp only [interp_norm, pmf_norm, ProbOracleComp.runWith_bind, ProbOracleComp.runWith_pure,
-    Interactive.liftProver, Interactive.liftVerifier, ProbOracleComp.runWith_query,
+    ProbOracleComp.runWith_query,
     ProbOracleComp.runWith_sample, world, handler]
   simp only [extendStore, Session.initial, List.nil_append, Store.send, Session.advance,
     Bool.false_eq_true, ite_false, ite_true, List.length_ofFn,

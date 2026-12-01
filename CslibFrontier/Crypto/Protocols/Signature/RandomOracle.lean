@@ -92,8 +92,7 @@ its forgery experiments are instances of `worldGame`.
   `Cslib.Crypto.Protocols.ROMSignature.lookup_mono_of_mem_support_oracle`,
   `Cslib.Crypto.Protocols.ROMSignature.interpret_oracle_mono_and_replay`: post-call cache
   lookup, monotonicity, growth bounds, and deterministic replay for `oracle`.
-* `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftProver`,
-  `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftVerify`,
+* `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftVerify`,
   `Cslib.Crypto.Protocols.ROMSignature.runWith_world_runLoggedForger_liftOracleForger`,
   `Cslib.Crypto.Protocols.ROMSignature.eval_world_worldRealize`,
   `Cslib.Crypto.Protocols.ROMSignature.eval_world_worldRealize_liftOracleForger`: exact execution
@@ -368,7 +367,7 @@ def worldRealize (scheme : Scheme PK SK M Sig Query Digest) (pk : PK)
     (forger : ProbOracleComp (ForgerSpec M Query Sig Digest) (M × Sig))
     (accept : Bool → M × Sig → List (M × Sig) → Bool) :
     ProbOracleComp (ForgerSpec M Query Sig Digest ⊕ₒ (fun _ : Query => Digest)) Bool := do
-  let out ← Interactive.liftProver (oV := fun _ : Query => Digest) (runLoggedForger forger)
+  let out ← (runLoggedForger forger).mapLens OracleSpec.inlLens.withCoins
   let ⟨⟨msg, sig⟩, pairs⟩ := out
   let verified ← liftVerify (scheme.verify pk msg sig)
   return accept verified out.1 pairs
@@ -382,19 +381,6 @@ noncomputable def worldGame (scheme : Scheme PK SK M Sig Query Digest)
   let keys ← scheme.keyGen
   Interactive.World.eval (world scheme keys.2)
     (worldRealize scheme keys.1 (forger keys.1) accept)
-
-/-- Running a lifted prover computation in `world scheme sk` reduces to running it against
-`forgerWorldImpl scheme sk`. -/
-theorem runWith_world_liftProver (scheme : Scheme PK SK M Sig Query Digest) (sk : SK) {α : Type}
-    (prog : ProbOracleComp (ForgerSpec M Query Sig Digest) α)
-    (cache : List (Query × Digest)) :
-    ProbOracleComp.runWith (world scheme sk).impl
-      (Interactive.liftProver (oV := fun _ : Query => Digest) prog) cache =
-    ProbOracleComp.runWith (forgerWorldImpl scheme sk) prog cache := by
-  simp only [Interactive.liftProver, ← ProbOracleComp.sample_unifFin,
-    ProbOracleComp.runWith_interpret_sumHandler]
-  congr 1 with q s : 2
-  simp [sumHandler]
 
 /-- Running a lifted verifier computation in `world scheme sk` reduces to interpreting it against
 `oracle Digest`. -/
@@ -442,7 +428,7 @@ theorem eval_world_worldRealize
       let verified ← (interpret (oracle Digest) (scheme.verify pk msig.1 msig.2)).run cache
       return accept verified.1 msig pairs) := by
   unfold Interactive.World.eval worldRealize
-  rw [ProbOracleComp.runWith_bind, runWith_world_liftProver, PMF.map_bind]
+  rw [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_mapLens_inlLens_withCoins, PMF.map_bind]
   refine PMF.bind_congr_on_support _ _ _ fun out _ => ?_
   rw [ProbOracleComp.runWith_bind, runWith_world_liftVerify, PMF.map_bind]
   refine PMF.bind_congr_on_support _ _ _ fun verified _ => ?_

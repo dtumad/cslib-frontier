@@ -108,18 +108,21 @@ theorem maskedMulCheckReceiverView_eq_run (left right output : ι → Fin n)
     maskedMulCheckReceiverView left right output V w z =
       (voleWorld F (n + 1)).eval do
         let share ← ProbOracleComp.query (.inr ())
-        let v ← liftVerifier (V z)
-        let p ← liftProver ((maskedMulCheck left right output).prover () w)
+        let v ← (V z).mapLens OracleSpec.inrLens.withCoins
+        let p ← ((maskedMulCheck left right output).prover () w).mapLens
+          OracleSpec.inlLens.withCoins
         let (transcript, _, view) ← runAgainst (maskedMulCheckSpec F ι n)
-          (ProverStrategy.hoist liftProver _ p) (VerifierStrategy.hoist liftVerifier _ v)
+          (ProverStrategy.hoist (·.mapLens OracleSpec.inlLens.withCoins) _ p)
+          (VerifierStrategy.hoist (·.mapLens OracleSpec.inrLens.withCoins) _ v)
         return (share, transcript, view) := by
   simp only [maskedMulCheckReceiverView, qsMaskedCheckReceiverView, voleWorld_eval, PMF.map_bind,
-    pmf_norm, interp_norm, VOLECorrelation.senderView, interpret_liftVerifier, maskedToQsReceiver]
+    pmf_norm, interp_norm, VOLECorrelation.senderView,
+    ProbOracleComp.interpret_mapLens_withCoins, maskedToQsReceiver]
   congr 1 with c : 1
-  simp [maskedMulCheck, qsMaskedCheck, liftProver, ProbOracleComp.query, OracleComp.sumHandler,
+  simp [maskedMulCheck, qsMaskedCheck, ProbOracleComp.query, OracleComp.sumHandler,
     runAgainst, ProverStrategy.hoist, VerifierStrategy.hoist, maskedMulCheckSpec,
-    qsMaskedCheckSpec, threeMoveSpec, qsTranscriptToMasked, interpret_liftVerifier, PMF.map,
-    Function.comp_def]
+    qsMaskedCheckSpec, threeMoveSpec, qsTranscriptToMasked,
+    ProbOracleComp.interpret_mapLens_withCoins, PMF.map, Function.comp_def]
 
 /-- Simulate the private share and full public transcript, directly specializing
 `qsMaskedCheckReceiverSimulate 2` via `maskedToQsReceiver` and `qsTranscriptToMasked`. -/

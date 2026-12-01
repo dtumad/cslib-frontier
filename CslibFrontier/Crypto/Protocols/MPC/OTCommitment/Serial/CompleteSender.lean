@@ -38,11 +38,11 @@ open Probability Crypto.Protocols.Commitment
 index advances only when a pending row is actually consumed. -/
 def senderSchedule (choices : List Bool) (request : SenderOperation × List Bool) :
     StateT ℕ (ProbOracleComp (senderSpec ⊕ₒ receiverSpec)) (List Bool) := fun index => do
-  let _ ← Interactive.liftProver (ProbOracleComp.query (spec := senderSpec) request)
+  let _ ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inl request)
   match request.1 with
   | .table _ =>
-      let value ← Interactive.liftVerifier (ProbOracleComp.query (spec := receiverSpec)
-        (.select (boolPairToFin4 (false, choices.getD index false))))
+      let value ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec)
+        (.inr (.select (boolPairToFin4 (false, choices.getD index false))))
       return ([], if value.isSome then index + 1 else index)
   | _ => return ([], index)
 
@@ -57,8 +57,7 @@ noncomputable def senderAdapter {Output : Type} (k : ℕ)
     (OracleComp.sumHandler
       (fun n => StateT.lift (ProbOracleComp.sample (ProbComp.unifFin n)))
       (senderSchedule choices)) program).run 0
-  let (received, final) ← Interactive.liftVerifier
-    (ProbOracleComp.query (spec := receiverSpec) .poll)
+  let (received, final) ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr .poll)
   return (received, final, out)
 
 private def senderReceipts (tables : List (Fin 4 → Bool)) (choices : List Bool) :
@@ -99,8 +98,8 @@ private theorem scheduledHandler_step (k : ℕ) (choices : List Bool)
         senderStore choices (s.advance k request)) := by
   rcases request with ⟨op, word⟩
   cases ht : s.stopped <;> cases hc : s.sealed <;> cases op <;>
-    simp only [scheduledHandler, senderSchedule, StateT.run, Interactive.liftProver,
-      Interactive.liftVerifier, interp_norm, ProbOracleComp.runWith_bind,
+    simp only [scheduledHandler, senderSchedule, StateT.run, interp_norm,
+      ProbOracleComp.runWith_bind,
       ProbOracleComp.runWith_pure, ProbOracleComp.runWith_query, world, handler, Store.send,
       senderStore, Session.advance, ht, hc, Bool.true_or, Bool.false_or, Bool.false_eq_true,
       ite_false, ite_true, ProbComp.eval_pure, PMF.pure_bind, PMF.pure_map, Option.isSome_none]
@@ -153,13 +152,12 @@ private theorem run_senderTail {Output : Type} (k : ℕ) (choices : List Bool)
         (OracleComp.sumHandler
           (fun n => StateT.lift (ProbOracleComp.sample (ProbComp.unifFin n)))
           (senderSchedule choices)) program).run 0
-      let (received, final) ← Interactive.liftVerifier
-        (ProbOracleComp.query (spec := receiverSpec) .poll)
+      let (received, final) ← ProbOracleComp.query (spec := senderSpec ⊕ₒ receiverSpec) (.inr .poll)
       pure (received, final, out)) {}).map Prod.fst =
       (ProbComp.eval (sessionProgram k program)).map (fun (out, s) =>
         (s.receipt, s.observation k choices (selectedBits s.tables choices), out)) := by
   rw [ProbOracleComp.runWith_bind, run_senderSchedule k choices hchoices]
-  simp only [PMF.bind_map, Interactive.liftVerifier, interp_norm, ProbOracleComp.runWith_bind,
+  simp only [PMF.bind_map, interp_norm, ProbOracleComp.runWith_bind,
     ProbOracleComp.runWith_query, ProbOracleComp.runWith_pure, world, handler, ProbComp.eval_pure,
     PMF.pure_bind, PMF.map_bind]
   apply PMF.bind_congr_on_support

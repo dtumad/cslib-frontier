@@ -40,18 +40,6 @@ section Ring
 
 variable [CommRing F] [Fintype F] [DecidableEq F]
 
-omit [CommRing F] [Fintype F] [DecidableEq F] in
-private theorem interpret_liftProver {n : ℕ} {α : Type}
-    (c : VOLECorrelation F n) (program : ProbOracleComp (voleSenderSpec F n) α) :
-    OracleComp.interpret (OracleComp.sumHandler ProbComp.unifOracle
-      (OracleComp.sumHandler (fun _ => PMF.pure c.senderView)
-        (fun _ => PMF.pure c.receiverView)))
-      (liftProver (oV := voleReceiverSpec F n) program) =
-    OracleComp.interpret (OracleComp.sumHandler ProbComp.unifOracle
-      (fun _ => PMF.pure c.senderView)) program := by
-  rw [liftProver, OracleComp.interpret_interpret]
-  congr 1 with (_ | _) <;> simp [OracleComp.sumHandler, ProbOracleComp.query]
-
 /-- The actual malicious sender, including initialization, private coins and repeated setup reads,
 uses only its two vectors. Its first message is fixed before weights, and its complete adaptive
 reply is independent of the hidden key sampled last in this equal output law. -/
@@ -79,7 +67,8 @@ theorem circuitCheck_eval_execute (C : Circuit (arithSignature F) (p + k) m)
   simp only [voleIdealDist, pmf_norm]
   congr 1 with u : 1
   congr 1 with v : 1
-  simp only [Verifier.execute, interp_norm, interpret_liftProver, circuitCheck_output]
+  simp only [Verifier.execute, interp_norm, ProbOracleComp.interpret_mapLens_withCoins,
+    circuitCheck_output]
   simp only [runStrategy, circuitCheck, circuitCheckSpec, threeMoveSpec, interp_norm, pmf_norm,
     ProbComp.eval_uniform, VOLECorrelation.senderView, voleSample]
   pmf_swap

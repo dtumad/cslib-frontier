@@ -1109,26 +1109,6 @@ private theorem runWith_liftVerify_eval {PK SK M Sig Query Digest : Type}
   funext q cache'
   rw [ProbOracleComp.runWith_query]
 
-private theorem runWith_liftProver_forgerWorldImpl {PK SK M Sig Query Digest : Type}
-    [DecidableEq Query] [Fintype Digest] [Nonempty Digest]
-    (scheme : ROMSignature.Scheme PK SK M Sig Query Digest) (sk : SK) {α : Type}
-    (prog : ProbOracleComp (ROMSignature.ForgerSpec M Query Sig Digest) α)
-    (cache : List (Query × Digest)) :
-    ProbOracleComp.runWith
-        (OracleComp.sumHandler (ROMSignature.forgerWorldImpl scheme sk)
-          (ROMSignature.oracle Digest))
-        (Interactive.liftProver prog) cache =
-      ProbOracleComp.runWith (ROMSignature.forgerWorldImpl scheme sk) prog cache := by
-  rw [Interactive.liftProver, ProbOracleComp.runWith_interpret]
-  change OracleComp.runWith _ prog cache = OracleComp.runWith _ prog cache
-  congr 1
-  funext q
-  rcases q with m | q
-  · funext state
-    rw [ProbOracleComp.runWith, OracleComp.runWith_query]
-  · funext state
-    rw [ProbOracleComp.runWith_query]
-
 private theorem runWith_forgerWorldImpl_runLoggedForger {PK SK M Sig Query Digest : Type}
     [DecidableEq Query] [Fintype Digest] [Nonempty Digest]
     (scheme : ROMSignature.Scheme PK SK M Sig Query Digest) (sk : SK)
@@ -1481,9 +1461,10 @@ theorem eval_wordEufCmaGame_romTargetForgerWord_eq {SK Digest : Type}
   simp only [ROMSignature.wordEufCmaGame, ROMSignature.worldGame]
   refine PMF.bind_congr_on_support _ _ _ fun ⟨pk, sk⟩ hkeys => ?_
   dsimp only [ROMSignature.world, Interactive.World.eval, ROMSignature.worldRealize]
-  rw [ProbOracleComp.runWith_bind, runWith_liftProver_forgerWorldImpl,
+  rw [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_mapLens_inlLens_withCoins,
     runWith_forgerWorldImpl_runLoggedForger, ProbOracleComp.runWith_bind,
-    runWith_liftProver_forgerWorldImpl, runWith_forgerWorldImpl_runLoggedForger, PMF.map_bind]
+    ProbOracleComp.runWith_mapLens_inlLens_withCoins, runWith_forgerWorldImpl_runLoggedForger,
+    PMF.map_bind]
   simp only [PMF.bind_map, Function.comp_def]
   let lhsStep := romForgerStep scheme com n ck sk digestEncoding Prod.mk (fun _ sig => sig)
     (fun m₁ sig cache => (interpret (ROMSignature.oracle Digest) (scheme.verify pk m₁ sig)).run
@@ -1641,7 +1622,7 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
           (OracleComp.sumHandler (ROMSignature.forgerWorldImpl scheme sk)
             (ROMSignature.oracle Digest))
           (do
-            let out ← Interactive.liftProver ((interpret
+            let out ← ((interpret
               (OracleComp.sumHandler
                 (fun m => StateT.lift (ProbOracleComp.sample (ProbComp.unifFin m)))
                 ROMSignature.logSigning)
@@ -1652,7 +1633,7 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
                 (do
                   let ck ← ProbOracleComp.sample (BitString.sampleList n)
                   romTargetForgerWord sigBound digestBound com verifyQuery verifyCheck A n
-                    (pk, ck)))).run [])
+                    (pk, ck)))).run []).mapLens OracleSpec.inlLens.withCoins
             let verified ← ROMSignature.liftVerify (scheme.verify pk out.1.1 out.1.2)
             pure (verified && !(List.map Prod.fst out.2).contains out.1.1)) []) =
         (BitString.sampleList n).eval.bind fun ck =>
@@ -1660,7 +1641,7 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
             (OracleComp.sumHandler (ROMSignature.forgerWorldImpl scheme sk)
               (ROMSignature.oracle Digest))
             (do
-              let out ← Interactive.liftProver ((interpret
+              let out ← ((interpret
                 (OracleComp.sumHandler
                   (fun m => StateT.lift (ProbOracleComp.sample (ProbComp.unifFin m)))
                   ROMSignature.logSigning)
@@ -1669,16 +1650,16 @@ theorem eval_wordEufCmaGame_sampledRomTargetForgerWord_eq {SK Digest : Type}
                   fun req => ROMSignature.liftOracleForger
                     (ROMSignature.wordQuery digestEncoding req.1 req.2))
                   (romTargetForgerWord sigBound digestBound com verifyQuery verifyCheck A n
-                    (pk, ck)))).run [])
+                    (pk, ck)))).run []).mapLens OracleSpec.inlLens.withCoins
               let verified ← ROMSignature.liftVerify (scheme.verify pk out.1.1 out.1.2)
               pure (verified && !(List.map Prod.fst out.2).contains out.1.1)) []) := by
     intro pk sk
-    rw [ProbOracleComp.runWith_bind, runWith_liftProver_forgerWorldImpl,
+    rw [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_mapLens_inlLens_withCoins,
       ProbOracleComp.runWith_run_interpret, ProbOracleComp.runWith_interpret_sumHandler,
       ProbOracleComp.runWith_sample_bind]
     simp only [PMF.map_bind, PMF.bind_bind]
     refine congrArg (PMF.bind _) (funext fun ck => ?_)
-    rw [ProbOracleComp.runWith_bind, runWith_liftProver_forgerWorldImpl,
+    rw [ProbOracleComp.runWith_bind, ProbOracleComp.runWith_mapLens_inlLens_withCoins,
       ProbOracleComp.runWith_run_interpret, ProbOracleComp.runWith_interpret_sumHandler]
     simp only [PMF.map_bind]
   simp only [hinner]

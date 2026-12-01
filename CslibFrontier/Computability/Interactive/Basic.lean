@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Languages.Probabilistic.Oracle.Interaction
+public import CslibFrontier.Languages.Probabilistic.Oracle.Relabel
 public import CslibFrontier.Languages.Probabilistic.Sum
 
 /-!
@@ -48,7 +49,7 @@ by structural recursion on its list of rounds, so concatenated protocols compute
   `Interactive.Spec.MsgResponse`, `Interactive.Spec.msgSpec`, `Interactive.Spec.Transcript.answer`.
 * `Interactive.ProverStrategy`, `Interactive.Prover`, `Interactive.Verifier`,
   `Interactive.Reduction`.
-* `Interactive.liftProver`, `Interactive.runStrategy`, `Interactive.Verifier.output`,
+* `Interactive.runStrategy`, `Interactive.Verifier.output`,
   `Interactive.Verifier.execute`, `Interactive.Reduction.run`.
 * `Interactive.Execution`, with `Interactive.Execution.transcript`, `Interactive.Execution.output`
   and `Interactive.Execution.result`: the result of a run.
@@ -192,12 +193,6 @@ section Execution
 
 variable {ιP ιV : Type} {oP : OracleSpec ιP} {oV : OracleSpec ιV}
 
-/-- Lift a prover computation into the joint oracles. -/
-def liftProver {α : Type} : ProbOracleComp oP α → ProbOracleComp (oP ⊕ₒ oV) α :=
-  OracleComp.interpret (OracleComp.sumHandler
-    (fun n => OracleComp.query (spec := probOracleSpec (oP ⊕ₒ oV)) (.inl n))
-    (fun q => ProbOracleComp.query (spec := oP ⊕ₒ oV) (.inl q)))
-
 /-- Run a prover strategy against public challenges drawn from `samplers`, returning the transcript
 and the strategy's result. -/
 def runStrategy {α : Type} :
@@ -249,8 +244,8 @@ transcript, the verifier's output and the prover's result. -/
 def Verifier.execute {s : Spec} {StmtIn StmtOut α : Type} (V : Verifier oV s StmtIn StmtOut)
     (x : StmtIn) (P : ProbOracleComp oP (ProverStrategy (ProbOracleComp oP) s α)) :
     ProbOracleComp (oP ⊕ₒ oV) (Execution s StmtOut α) := do
-  let st ← liftProver P
-  let (τ, a) ← liftProver (runStrategy s V.samplers st)
+  let st ← P.mapLens OracleSpec.inlLens.withCoins
+  let (τ, a) ← (runStrategy s V.samplers st).mapLens OracleSpec.inlLens.withCoins
   let out ← V.output (oP := oP) x τ
   return (τ, out, a)
 

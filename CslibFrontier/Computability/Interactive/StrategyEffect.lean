@@ -22,12 +22,10 @@ combined interaction once, rather than resetting the state at each translated ef
 ## Main definitions
 
 * `ProverStrategy.hoist`, `VerifierStrategy.hoist`: translate the effects of existing strategies.
-* `liftVerifier`: embed receiver-side oracle computations in the joint role oracle.
 
 ## Main results
 
 * `runAgainst_hoist`: a monad morphism commutes with the complete interaction.
-* `interpret_liftVerifier`: a lifted verifier computation ignores the prover's oracle.
 -/
 
 @[expose] public section
@@ -75,33 +73,5 @@ theorem runAgainst_hoist [Monad m] [Monad n] [LawfulMonad m] [LawfulMonad n]
       hφ.map_pure, ← bind_pure_comp, bind_assoc, runAgainst_hoist φ hφ s]
 
 variable {ιP ιV : Type} {oP : OracleSpec ιP} {oV : OracleSpec ιV}
-
-/-- Lift a verifier computation into the joint oracles without granting it prover queries. -/
-def liftVerifier {α : Type} : ProbOracleComp oV α → ProbOracleComp (oP ⊕ₒ oV) α :=
-  OracleComp.interpret (OracleComp.sumHandler
-    (fun n => OracleComp.query (spec := probOracleSpec (oP ⊕ₒ oV)) (.inl n))
-    (fun q => ProbOracleComp.query (spec := oP ⊕ₒ oV) (.inr q)))
-
-/-- The existing prover-role embedding preserves monadic effects. -/
-theorem isMonadHom_liftProver :
-    IsMonadHom (ProbOracleComp oP) (ProbOracleComp (oP ⊕ₒ oV)) liftProver :=
-  PFunctor.FreeM.isMonadHom_liftM _
-
-/-- The verifier-role embedding preserves monadic effects. -/
-theorem isMonadHom_liftVerifier :
-    IsMonadHom (ProbOracleComp oV) (ProbOracleComp (oP ⊕ₒ oV)) liftVerifier :=
-  PFunctor.FreeM.isMonadHom_liftM _
-
-/-- A lifted verifier computation uses only the sampling and verifier components of a joint
-handler: the prover component is never consulted. -/
-theorem interpret_liftVerifier [Monad m] [LawfulMonad m] (random : (k : ℕ) → m (Fin (k + 1)))
-    (prover : (q : ιP) → m (oP q)) (verifier : (q : ιV) → m (oV q))
-    (program : ProbOracleComp oV α) :
-    OracleComp.interpret (OracleComp.sumHandler random (OracleComp.sumHandler prover verifier))
-        (liftVerifier (oP := oP) program) =
-      OracleComp.interpret (OracleComp.sumHandler random verifier) program := by
-  rw [liftVerifier, OracleComp.interpret_interpret]
-  congr 1 with q : 1
-  cases q <;> simp [ProbOracleComp.query]
 
 end Cslib.Interactive

@@ -729,11 +729,10 @@ theorem qsMaskedCheck_complete (d : ℕ) (constraints : ι → MvPolynomial (Fin
           (r, (qsMaskedCheckReply d constraints w c.u c.v r, ()))),
             some (), ((), ()))) := by
     simp only [World.eval, Reduction.run, Verifier.execute, qsMaskedCheck_output]
-    simp only [interp_norm, pmf_norm, qsMaskedCheck, liftProver, runStrategy, qsMaskedCheckSpec,
+    simp only [interp_norm, pmf_norm, qsMaskedCheck, runStrategy, qsMaskedCheckSpec,
       threeMoveSpec, voleWorld, ProbOracleComp.runWith_bind, ProbOracleComp.runWith_query,
       ProbOracleComp.runWith_pure, pure_bind, VOLECorrelation.senderView]
     refine PMF.bind_congr_on_support _ _ _ fun c hc => ?_
-    rw [← OracleComp.substitute_eq_interpret]
     erw [bind_runWith_voleWorld_sample_uniform]
     congr 1 with r : 1
     simp only [pmf_norm, VOLECorrelation.receiverView, QSMaskedCheckAccepts,
@@ -752,12 +751,11 @@ theorem qsMaskedCheckView_eq (d : ℕ) (constraints : ι → MvPolynomial (Fin n
       return (c.receiverView, (voleCommitWitness w (fun i => c.u (Fin.castAdd (d - 1) i)),
         (r, (qsMaskedCheckReply d constraints w c.u c.v r, ()))))) := by
   simp only [interp_norm, pmf_norm, qsMaskedCheckView, qsMaskedCheck, qsMaskedCheckSpec,
-    threeMoveSpec, World.eval, Reduction.run, Verifier.execute, Verifier.output, liftProver,
+    threeMoveSpec, World.eval, Reduction.run, Verifier.execute, Verifier.output,
     runStrategy, Transcript.challenges, OracleInterface.full, voleWorld, VOLECorrelation.senderView,
     ProbOracleComp.runWith_bind, ProbOracleComp.runWith_query, ProbOracleComp.runWith_pure,
     pure_bind]
   congr 1 with c : 1
-  rw [← OracleComp.substitute_eq_interpret]
   erw [bind_runWith_voleWorld_sample_uniform]
   simp [PMF.bind_const]
 
@@ -935,10 +933,11 @@ re-read its cached share after the reply and during termination. -/
     PMF ((F × (Fin (n + (d - 1)) → F)) × Transcript (qsMaskedCheckSpec F ι n d) × View) :=
   (voleWorld F (n + (d - 1))).eval do
     let share ← ProbOracleComp.query (.inr ())
-    let v ← liftVerifier (V z)
-    let p ← liftProver ((qsMaskedCheck d constraints).prover () w)
+    let v ← (V z).mapLens OracleSpec.inrLens.withCoins
+    let p ← ((qsMaskedCheck d constraints).prover () w).mapLens OracleSpec.inlLens.withCoins
     let (transcript, _, view) ← runAgainst (qsMaskedCheckSpec F ι n d)
-      (ProverStrategy.hoist liftProver _ p) (VerifierStrategy.hoist liftVerifier _ v)
+      (ProverStrategy.hoist (·.mapLens OracleSpec.inlLens.withCoins) _ p)
+      (VerifierStrategy.hoist (·.mapLens OracleSpec.inrLens.withCoins) _ v)
     return (share, transcript, view)
 
 /-- Witness-free adaptive-receiver simulator for degree-`d` masked QuickSilver checks (`d ≥ 1`),
@@ -1006,11 +1005,12 @@ private theorem qsMaskedCheckReceiverView_eq {Aux View : Type} (d : ℕ)
       return (c.receiverView, (d_corr, r, reply, ()), view)) := by
   unfold qsMaskedCheckReceiverView
   rw [voleWorld_eval]
-  simp only [pmf_norm, interp_norm, VOLECorrelation.senderView, interpret_liftVerifier]
+  simp only [pmf_norm, interp_norm, VOLECorrelation.senderView,
+    ProbOracleComp.interpret_mapLens_withCoins]
   congr 1 with c : 1
-  simp [qsReceiverLaw, qsMaskedCheck, liftProver, ProbOracleComp.query, OracleComp.sumHandler,
+  simp [qsReceiverLaw, qsMaskedCheck, ProbOracleComp.query, OracleComp.sumHandler,
     runAgainst, ProverStrategy.hoist, VerifierStrategy.hoist, qsMaskedCheckSpec, threeMoveSpec,
-    interpret_liftVerifier, PMF.map, Function.comp_def]
+    ProbOracleComp.interpret_mapLens_withCoins, PMF.map, Function.comp_def]
 
 omit [DecidableEq F] [DecidableEq ι] in
 private theorem qsMaskedCheckReceiverSimulate_eq {Aux View : Type} (d : ℕ)

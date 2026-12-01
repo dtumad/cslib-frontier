@@ -1409,9 +1409,9 @@ example :
           (c.receiverView, (d_corr, r, rep, ()), rep 0) := by
       unfold qsMaskedCheckReceiverView
       rw [voleWorld_eval]
-      simp [deg1Receiver, qsMaskedCheck, liftProver, liftVerifier, runAgainst,
+      simp [deg1Receiver, qsMaskedCheck, runAgainst,
         ProverStrategy.hoist, VerifierStrategy.hoist, qsMaskedCheckSpec, threeMoveSpec,
-        ProbOracleComp.query, OracleComp.sumHandler, VOLECorrelation.senderView,
+        interp_norm, VOLECorrelation.senderView,
         VOLECorrelation.receiverView, PMF.map, Function.comp_def]
     rw [hrun, PMF.mem_support_map_iff]
     refine ⟨voleSample 0 0 1, (mem_support_voleIdealDist_iff _).mpr (valid_voleSample _ _ _), ?_⟩
@@ -1491,9 +1491,9 @@ example :
               (fun _ => 1), ()), ()) := by
       unfold qsMaskedCheckReceiverView
       rw [voleWorld_eval]
-      simp [spendConstReceiver, qsMaskedCheck, liftProver, liftVerifier, runAgainst,
+      simp [spendConstReceiver, qsMaskedCheck, runAgainst,
         ProverStrategy.hoist, VerifierStrategy.hoist, qsMaskedCheckSpec, threeMoveSpec,
-        ProbOracleComp.query, OracleComp.sumHandler, VOLECorrelation.senderView, PMF.map,
+        interp_norm, VOLECorrelation.senderView, PMF.map,
         Function.comp_def, actSpendDegree]
     rw [hrun, PMF.mem_support_map_iff]
     refine ⟨voleSample 0 0 1,

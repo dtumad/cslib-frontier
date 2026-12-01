@@ -76,13 +76,13 @@ private theorem plain_eval {α : Type}
   erw [hh, h]
   exact (PMF.map_comp _ _ _).trans (PMF.map_id _)
 
-private theorem runLaw_liftProver {α : Type} (p : ProbOracleComp OracleSpec.empty α) :
-    runLaw (liftProver (oV := OracleSpec.empty) p) = plainLaw p := by
-  rw [runLaw, liftProver, OracleComp.interpret_interpret, plainLaw]
+private theorem runLaw_mapLens_inlLens {α : Type} (p : ProbOracleComp OracleSpec.empty α) :
+    runLaw (p.mapLens (OracleSpec.inlLens (spec₂ := OracleSpec.empty)).withCoins) = plainLaw p := by
+  rw [runLaw, ProbOracleComp.interpret_mapLens_withCoins, plainLaw]
   congr 1
   funext q
   rcases q with _ | e
-  · simp [OracleComp.sumHandler]
+  · rfl
   · exact e.elim
 
 
@@ -160,7 +160,7 @@ theorem World.plain_eval_execute {s : Spec} {StmtIn StmtOut α : Type}
     World.plain.eval (V.execute (oP := OracleSpec.empty) x P) =
       (plainLaw (P >>= runStrategy s V.samplers)).map fun r => (r.1, V.outputOn x r.1, r.2) := by
   rw [plain_eval]
-  simp only [Verifier.execute, runLaw_bind, runLaw_liftProver, runLaw_output, runLaw_pure,
+  simp only [Verifier.execute, runLaw_bind, runLaw_mapLens_inlLens, runLaw_output, runLaw_pure,
     PMF.pure_bind, plainLaw_bind, PMF.map_bind]
   rfl
 

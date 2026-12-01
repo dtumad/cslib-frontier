@@ -107,10 +107,11 @@ noncomputable def circuitReceiverView (C : Circuit (arithSignature F) (p + k) m)
     PMF ((F × (Fin (((p + k) + C.size) + 1) → F)) × Transcript (circuitCheckSpec C) × View) :=
   (voleWorld F (((p + k) + C.size) + 1)).eval do
     let share ← ProbOracleComp.query (.inr ())
-    let v ← liftVerifier (V z)
-    let p ← liftProver ((circuitCheck C).prover statement w)
+    let v ← (V z).mapLens OracleSpec.inrLens.withCoins
+    let p ← ((circuitCheck C).prover statement w).mapLens OracleSpec.inlLens.withCoins
     let (transcript, _, result) ← runAgainst (circuitCheckSpec C)
-      (ProverStrategy.hoist liftProver _ p) (VerifierStrategy.hoist liftVerifier _ v)
+      (ProverStrategy.hoist (·.mapLens OracleSpec.inlLens.withCoins) _ p)
+      (VerifierStrategy.hoist (·.mapLens OracleSpec.inrLens.withCoins) _ v)
     return (share, transcript, result)
 
 /-- Witness-free simulation, using the existing adaptive masked-batch simulator and extending its
@@ -147,13 +148,13 @@ theorem circuitReceiverView_eq_expand (C : Circuit (arithSignature F) (p + k) m)
   intro c hc
   have hfirst := circuitPublicFirst_correct C statement.1 w statement.2 hy c
     (valid_of_mem_support_voleIdealDist hc)
-  simp only [interp_norm, pmf_norm, VOLECorrelation.senderView, interpret_liftVerifier,
-    circuitReceiverAdapter]
+  simp only [interp_norm, pmf_norm, VOLECorrelation.senderView,
+    ProbOracleComp.interpret_mapLens_withCoins, circuitReceiverAdapter]
   congr 1 with verifier : 1
-  simp only [circuitCheck, maskedMulCheck, qsMaskedCheck, liftProver, ProbOracleComp.query,
+  simp only [circuitCheck, maskedMulCheck, qsMaskedCheck, ProbOracleComp.query,
     OracleComp.sumHandler, runAgainst, ProverStrategy.hoist, VerifierStrategy.hoist,
     circuitCheckSpec, maskedMulCheckSpec, qsMaskedCheckSpec, threeMoveSpec,
-    interpret_liftVerifier, PMF.map, Function.comp_def, circuitExpandView,
+    ProbOracleComp.interpret_mapLens_withCoins, PMF.map, Function.comp_def, circuitExpandView,
     maskedMulCheckReply_eq_qsMaskedCheckReply, interp_norm, pmf_norm]
   have hinit : (fun i => c.u (Fin.castAdd (2 - 1) i)) = Fin.init c.u := rfl
   rw [hinit, hfirst]
