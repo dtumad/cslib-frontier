@@ -324,8 +324,8 @@ public theorem adaptiveDummyAdversary_corruptSync {n : ℕ} {In Out NQ NR View :
       AdaptiveAdversary n In Out NQ NR View
         (AdaptiveNetQ n In NQ) (AdaptiveNetR Out NR View)).CorruptSync mode C₀ φ := by
   refine ⟨rfl, fun κ q sS rφ _ x hx => ?_⟩
-  dsimp only [adaptiveDummyAdversary, Machine.id, liftAdaptiveNet, Machine.liftRightProgram,
-    StateT.run] at hx
+  dsimp only [adaptiveDummyAdversary, Machine.id, liftAdaptiveNet, StateT.run] at hx
+  rw [Machine.liftRightProgram_eq_interpret] at hx
   erw [OracleComp.interpret_bind, OracleComp.interpret_query, Machine.runFrom_bind,
     Machine.runFrom_query] at hx
   rcases Machine.mem_support_closeEval_bind.mp hx with ⟨⟨_, r1⟩, hr1, hx'⟩

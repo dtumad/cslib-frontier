@@ -2041,7 +2041,8 @@ private theorem liftAdaptiveNet_liftSimSubNet (expectedC : Finset (Fin n))
           (simSubHandler (In := In) (Out := Out) (NetQ := NetQ) (NetR := NetR)
             (Viewρ := Viewρ) expectedC))
         prog := by
-  dsimp only [liftAdaptiveNet, Machine.liftRightProgram, liftSimSubNet]
+  dsimp only [liftAdaptiveNet, liftSimSubNet]
+  rw [Machine.liftRightProgram_eq_interpret]
   erw [OracleComp.interpret_interpret]
   congr 1 with q
   rcases q with k | (⟨j, subX⟩ | j | nq)
@@ -2089,7 +2090,8 @@ private theorem closeEval_runSubNet_le {γ : Type} (mode : CorruptionMode)
     closeEval ((adaptiveRouter mode φ κ C₀).runFrom (liftAdaptiveNet prog) rφ >>= f) y ≤
       closeEval ((adaptiveRouter mode (composeAdaptive ρ φ) κ C₀).runFrom
         (liftAdaptiveNet (liftSimSubNet targetC prog)) rComp >>= g) y := by
-  rw [liftAdaptiveNet_liftSimSubNet]
+  rw [liftAdaptiveNet_liftSimSubNet,
+    show liftAdaptiveNet prog = _ from Machine.liftRightProgram_eq_interpret _ prog]
   let R : AdaptiveRouterState (φ.machine κ).State View₂ n →
       AdaptiveRouterState
         (AdaptiveComposeState (ρ.machine κ).State Viewρ (φ.machine κ).State View₂ n)

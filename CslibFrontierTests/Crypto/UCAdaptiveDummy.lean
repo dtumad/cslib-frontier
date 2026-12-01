@@ -59,9 +59,10 @@ theorem corruptAdv_clampStatic_status (κ : ℕ) (z : List Bool) :
           (.inl .status) >>= fun (C : Finset (Fin 2)) =>
       pure (decide (C = ({0, 1} : Finset (Fin 2))), ()) := by
     dsimp only [corruptCheckEnv]
-    erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A), StateT.run_lift]
-    dsimp only [A, liftAdaptiveAdversary, corruptAdv]
-    simp only [bind_assoc, pure_bind]
+    erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
+    dsimp only [A, liftAdaptiveAdversary, Machine.liftRight, corruptAdv, StateT.run]
+    simp only [Machine.liftRightProgram_bind, Machine.liftRightProgram_query,
+      Machine.liftRightProgram_pure, bind_assoc, pure_bind]
     exact bind_congr fun _ => by
       erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
       simp only [Machine.runFrom_pure]; rfl

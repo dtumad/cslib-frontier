@@ -173,7 +173,8 @@ private theorem simulate_id_map_query {ιJ ιK α : Type} {K : ιK → Type} (f 
 private theorem adapt_portMap_inr {ιL ιR α : Type} {L : ιL → Type} {R : ιR → Type}
     (iL : WordInterface L) (iR : WordInterface R) (program : ProbOracleComp R α) :
     (WordInterface.PortMap.inr iL iR).adapt program = Machine.liftRightProgram L program :=
-  simulate_id_map_query (K := L ⊕ₒ R) Sum.inr program
+  (simulate_id_map_query (K := L ⊕ₒ R) Sum.inr program).trans
+    (Machine.liftRightProgram_eq_interpret L program).symm
 
 private theorem adapt_portMap_inl {n : ℕ} {SubIn SubOut NQ NR α : Type}
     (subParty : WordPort (Fin n × SubIn) (Option SubOut)) (nq : WordPort NQ NR)

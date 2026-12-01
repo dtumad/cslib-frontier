@@ -59,7 +59,6 @@ public section
 namespace Cslib.Crypto.Protocols.SSP
 
 open UC
-open OracleComp (sumHandler)
 
 variable {ιE : Type} {E : ιE → Type} {α : Type}
 
@@ -334,23 +333,17 @@ section Global
 
 variable {ιI : Type} {I : ιI → Type}
 
-/-- A program querying the interface `I`, as a program querying the right summand of `E ⊕ₒ I`;
-its private coins stay private. -/
-@[expose] def liftInr (program : ProbOracleComp I α) : ProbOracleComp (E ⊕ₒ I) α :=
-  OracleComp.interpret (spec := probOracleSpec I)
-    (sumHandler (fun n => OracleComp.query (spec := probOracleSpec (E ⊕ₒ I)) (Sum.inl n))
-      fun i => ProbOracleComp.query (spec := E ⊕ₒ I) (Sum.inr i)) program
-
 private theorem id_handle (i : ιI) (u : (Machine.id I).State) :
     ((Machine.id I).handle i).run u = (fun a => (a, u)) <$> ProbOracleComp.query (spec := I) i := by
   rw [← Machine.runFrom_query, Machine.runFrom_id]
 
-/-- A relabelled program run against a package placed beside the forwarding package only reaches
-the forwarding package, so it runs unchanged and leaves the state untouched. -/
-theorem runFrom_par_id_liftInr (Q : Machine I E) (program : ProbOracleComp I α)
+/-- A program lifted past `E` and run against a package placed beside the forwarding package only
+reaches the forwarding package, so it runs unchanged and leaves the state untouched. -/
+theorem runFrom_par_id_liftRightProgram (Q : Machine I E) (program : ProbOracleComp I α)
     (s : (par Q (Machine.id I)).State) :
-    (par Q (Machine.id I)).runFrom (liftInr program) s = (fun a => (a, s)) <$> program := by
-  rw [Machine.runFrom, liftInr, OracleComp.interpret_interpret]
+    (par Q (Machine.id I)).runFrom (Machine.liftRightProgram E program) s =
+      (fun a => (a, s)) <$> program := by
+  rw [Machine.runFrom, Machine.liftRightProgram_eq_interpret, OracleComp.interpret_interpret]
   calc _ = (OracleComp.interpret (fun q => StateT.lift (OracleComp.query q)) program).run s := by
         refine congrArg (fun h => StateT.run (OracleComp.interpret h program) s)
           (funext fun q => ?_)
@@ -391,7 +384,7 @@ direct queries to the global package. -/
     | .inl q, r =>
       if h : q.1 = j₀ then (fun a => (a, r)) <$> ProbOracleComp.query (Sum.inl q.2)
       else (fun x => (x.1, Function.update r q.1 fun _ => x.2)) <$>
-        liftInr (E := E) (((F ⟨q.1, h⟩).handle q.2).run (r q.1 h))
+        Machine.liftRightProgram E (((F ⟨q.1, h⟩).handle q.2).run (r q.1 h))
     | .inr i, r => (fun a => (a, r)) <$> ProbOracleComp.query (Sum.inr i)
 
 /-- The reduction forwards a query to the session `j₀`. -/
@@ -411,7 +404,7 @@ private theorem globalReduction_handle_inl_of_ne {m : ℕ} {j₀ : Fin m}
     ((globalReduction j₀ F).handle (.inl (j, e))).run r =
       (fun x => ((x.1, Function.update r j fun _ => x.2) :
           (sessionSpec m E ⊕ₒ I) (.inl (j, e)) × (globalReduction j₀ F).State)) <$>
-        liftInr (E := E) (((F ⟨j, h⟩).handle e).run (r j h)) :=
+        Machine.liftRightProgram E (((F ⟨j, h⟩).handle e).run (r j h)) :=
   dite_eq_right h
 
 /-- The reduction forwards a direct query to the global package. -/
@@ -512,7 +505,7 @@ private theorem eval_run_globalReduction_comp_self {m : ℕ} (P : Fin m → Mach
           ProbComp.eval_map, PMF.map_comp]
         rfl
       · simp only [globalReduction_handle_inl_of_ne _ h, Machine.runFrom_map, eucWorld_runFrom,
-          runFrom_par_id_liftInr, glue_of_ne (β := fun j => (P j).State) r s.1.1 h,
+          runFrom_par_id_liftRightProgram, glue_of_ne (β := fun j => (P j).State) r s.1.1 h,
           update_glue_of_ne (β := fun j => (P j).State) r s.1.1 h, Machine.closeProgram_map,
           ProbComp.eval_map, PMF.map_comp]
         rfl

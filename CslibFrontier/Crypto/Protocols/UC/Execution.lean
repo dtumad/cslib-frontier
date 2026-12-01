@@ -358,7 +358,8 @@ theorem runFrom_liftNet_map_state {ιI : Type} {I : ιI → Type} {α : Type}
       init := M₁.init
       handle := fun q => M₁.handle (.inr q) }
   have hlift : M₁.runFrom (liftNet program) (f s) = M₁'.runFrom program (f s) := by
-    simp only [Machine.runFrom, liftNet, Machine.liftRightProgram, OracleComp.interpret_interpret]
+    simp only [Machine.runFrom, liftNet, Machine.liftRightProgram_eq_interpret,
+      OracleComp.interpret_interpret]
     congr 2
     funext q
     rcases q with k | q

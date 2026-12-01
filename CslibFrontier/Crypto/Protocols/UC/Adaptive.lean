@@ -763,6 +763,8 @@ private theorem runFrom_adaptiveRouter_liftAdaptiveNet_static_eq_adaptive {α β
     | .corrupt i => i ∈ C₀ | _ => True
   have hno' : OracleComp.QueriesSatisfy (Sum.elim (fun _ => True) Inv) netProg :=
     hno.mono fun q hq => by rcases q with k | (⟨i, x⟩ | i | nq) <;> exact hq
+  dsimp only [liftAdaptiveNet]
+  rw [Machine.liftRightProgram_eq_interpret]
   refine Machine.runFrom_interpret_intertwine
     (adaptiveRouter .static P κ C₀) (adaptiveRouter .adaptive P κ C₀)
     (fun q => ProbOracleComp.query (spec := adaptiveProtocolSpec n In Out NetQ NetR View) (.inr q))
@@ -868,8 +870,9 @@ private theorem runFrom_adaptiveRouter_liftStaticNetProgram {α β : Type}
         (liftAdaptiveNet (liftStaticNetProgram (View := View) netProg)) rs >>= f) =
       ((corruptRouter C₀ (P.toStatic κ C₀)).runFrom (liftNet netProg) rs.inner >>= g) := by
   dsimp only [liftAdaptiveNet, liftNet]
-  rw [Machine.liftRightProgram, liftStaticNetProgram,
-    OracleComp.interpret_interpret, OracleComp.interpret_sumHandler]
+  rw [Machine.liftRightProgram_eq_interpret, liftStaticNetProgram,
+    OracleComp.interpret_interpret, OracleComp.interpret_sumHandler,
+    Machine.liftRightProgram_eq_interpret]
   refine Machine.runFrom_interpret_intertwine (adaptiveRouter .static P κ C₀)
     (corruptRouter C₀ (P.toStatic κ C₀)) _
     (fun (q : RoutedNetQ n In NetQ) => ProbOracleComp.query

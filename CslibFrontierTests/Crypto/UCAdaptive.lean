@@ -201,8 +201,10 @@ private theorem corruptCheckEnv_eval_eq (mode : CorruptionMode) (κ : ℕ) (z : 
       ProbOracleComp.query (.inl .status) >>= fun (C : Finset (Fin 2)) =>
       pure (decide (C = ({0, 1} : Finset (Fin 2))), ()) := by
     dsimp only [corruptCheckEnv]
-    erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A), StateT.run_lift]
-    dsimp only [A, liftAdaptiveAdversary, corruptAdv]; simp only [bind_assoc, pure_bind]
+    erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
+    dsimp only [A, liftAdaptiveAdversary, Machine.liftRight, corruptAdv, StateT.run]
+    simp only [Machine.liftRightProgram_bind, Machine.liftRightProgram_query,
+      Machine.liftRightProgram_pure, bind_assoc, pure_bind]
     exact bind_congr fun _ => by
       erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
       simp only [Machine.runFrom_pure]; rfl
@@ -340,8 +342,8 @@ private theorem replyCorrupt_runA
           (spec := adaptiveProtocolSpec 2 CoinIn Bool Unit Unit (Option Bool))
           (.inr (.corrupt (if b then 0 else 1))) := by
       dsimp only [A, sA, liftAdaptiveAdversary, Machine.liftRight, replyCorruptAdv, liftAdaptiveNet,
-        Machine.liftRightProgram, StateT.run]
-      simp only [bind_pure_comp, OracleComp.interpret_map]
+        StateT.run]
+      simp only [Machine.liftRightProgram_eq_interpret, bind_pure_comp, OracleComp.interpret_map]
       rfl
     rw [hstep, bind_map_left]
   dsimp only [replyCorruptEnv, replyCorruptTail]
@@ -624,8 +626,9 @@ theorem corruptPre_static_eq_adaptive (κ : ℕ) (z : List Bool) :
     dsimp only [corruptPreEnv]
     erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
     dsimp only [A, liftAdaptiveAdversary, Machine.liftRight, corruptPreAdv, liftAdaptiveNet,
-      Machine.liftRightProgram, StateT.run]
-    simp only [OracleComp.interpret_bind, OracleComp.interpret_pure, bind_assoc, pure_bind]
+      StateT.run]
+    simp only [Machine.liftRightProgram_eq_interpret, OracleComp.interpret_bind,
+      OracleComp.interpret_pure, bind_assoc, pure_bind]
     exact bind_congr fun _ => by erw [Machine.runFrom_pure (M := A)]; rfl
   have hmem : (1 : Fin 2) ∈ ({1} : Finset (Fin 2)) := by decide
   have hcor : (M.handle (.inr (.corrupt 1))).run sInit =
@@ -696,8 +699,9 @@ theorem static_embedding_check (κ : ℕ) (z : List Bool) :
     exact bind_congr fun _ => by
       erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
       dsimp only [A, liftAdversary, Machine.liftRight, staticPollOneAdv, liftNet,
-        Machine.liftRightProgram, StateT.run]
-      simp only [OracleComp.interpret_bind, OracleComp.interpret_pure, bind_assoc, pure_bind]
+        StateT.run]
+      simp only [Machine.liftRightProgram_eq_interpret, OracleComp.interpret_bind,
+        OracleComp.interpret_pure, bind_assoc, pure_bind]
       exact bind_congr fun _ => by erw [Machine.runFrom_pure (M := A)]; rfl
   change (Machine.closeProgram (ProbOracleComp.sample (A.comp M).init >>= fun s =>
     Prod.fst <$> (A.comp M).runFrom (staticCheckEnv κ z) s)).eval true = 1 / 2
@@ -828,8 +832,9 @@ theorem F_corrTrack_midRun_corrupt (κ : ℕ) (z : List Bool) :
     dsimp only [Z]
     erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
     dsimp only [A, liftAdaptiveAdversary, Machine.liftRight, corrTrackAdv, liftAdaptiveNet,
-      Machine.liftRightProgram, StateT.run]
-    simp only [OracleComp.interpret_bind, OracleComp.interpret_pure, bind_assoc, pure_bind]
+      StateT.run]
+    simp only [Machine.liftRightProgram_eq_interpret, OracleComp.interpret_bind,
+      OracleComp.interpret_pure, bind_assoc, pure_bind]
     exact bind_congr fun _ => by
       erw [Machine.runFrom_bind (M := A), Machine.runFrom_query (M := A)]
       simp only [Machine.runFrom_pure]; rfl

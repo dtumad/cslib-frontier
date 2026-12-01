@@ -569,8 +569,9 @@ private theorem liftAdaptiveNet_mapNetR
           fun q => f <$> ProbOracleComp.query
             (spec := adaptiveProtocolSpec n In Out NetQ NetR View₁) (.inr q))
         netProg := by
-  dsimp only [liftAdaptiveNet, Machine.liftRightProgram]
-  rw [OracleComp.interpret_interpret, OracleComp.interpret_sumHandler]
+  dsimp only [liftAdaptiveNet]
+  rw [Machine.liftRightProgram_eq_interpret, OracleComp.interpret_interpret,
+    OracleComp.interpret_sumHandler]
   refine congrArg₂ OracleComp.interpret (congrArg₂ sumHandler
     (funext fun k => (OracleComp.interpret_query _ (Sum.inl k)).trans rfl)
     (funext fun q =>
@@ -755,7 +756,8 @@ private theorem runFrom_adaptiveRouter_projectWriteOnce {α β : Type} (mode : C
                 (AdaptiveNetR Out NetR (WriteOnceView In Out View))) nq)
           netProg)) rs₁ >>= f) =
       ((adaptiveRouter mode P κ C₀).runFrom (liftAdaptiveNet netProg) rs₂ >>= g) := by
-  rw [liftAdaptiveNet_mapNetR]
+  rw [liftAdaptiveNet_mapNetR,
+    show liftAdaptiveNet netProg = _ from Machine.liftRightProgram_eq_interpret _ netProg]
   refine Machine.runFrom_interpret_intertwine
     (adaptiveRouter mode (P.withWriteOnce mem) κ C₀) (adaptiveRouter mode P κ C₀)
     (fun q => projectWriteOnceNetR P.memory <$> ProbOracleComp.query (Sum.inr q))
@@ -895,7 +897,8 @@ private theorem runFrom_adaptiveRouter_dropWriteOnce {α β : Type} (mode : Corr
           netProg)) rs₁ >>= f) =
       ((adaptiveRouter mode (P.withWriteOnce .erasing) κ C₀).runFrom
         (liftAdaptiveNet netProg) rs₂ >>= g) := by
-  rw [liftAdaptiveNet_mapNetR]
+  rw [liftAdaptiveNet_mapNetR,
+    show liftAdaptiveNet netProg = _ from Machine.liftRightProgram_eq_interpret _ netProg]
   refine Machine.runFrom_interpret_intertwine
     (adaptiveRouter mode (P.withWriteOnce .nonErasing) κ C₀)
     (adaptiveRouter mode (P.withWriteOnce .erasing) κ C₀)
