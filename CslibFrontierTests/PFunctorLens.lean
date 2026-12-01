@@ -7,14 +7,15 @@ Authors: Devon Tuma
 module
 -- upstream: local-only (test)
 
-import CslibFrontier.Languages.Probabilistic.Sum
+import CslibFrontier.Languages.Probabilistic.Oracle.Relabel
 
 /-!
-# Relabelling along lenses: ports, merged queries and dependent replies
+# Relabelling along lenses that decode replies
 
-A handler that fails on one port shows which port an embedded program calls, and a handler of
-three ports shows where a twice-embedded call lands. A lens may send two queries to one and decode
-the reply differently for each, and the reply type may depend on the query.
+Every relabelling in the library keeps replies as they are. Here a lens sends two queries to one
+and decodes the reply differently for each, a lens has a reply type that depends on the query, and
+a program with private coins is relabelled along a lens that decodes replies while its sampling
+request goes to the sampler unchanged.
 -/
 
 set_option linter.privateModule false
@@ -22,32 +23,6 @@ set_option linter.privateModule false
 namespace CslibFrontierTests.PFunctorLens
 
 open Cslib Cslib.OracleComp
-
-private abbrev Ask := fun _ : Unit => Bool
-
-/-- Ask one question and return the reply. -/
-private def ask : OracleComp Ask Bool := query (spec := Ask) ()
-
-/-- A handler of two ports that answers `true` on the left and fails on the right. -/
-private def leftOnly : (q : Unit ⊕ Unit) → Option ((Ask ⊕ₒ Ask) q) :=
-  sumHandler (fun _ => some true) (fun _ => none)
-
-/-- A program embedded on the left never reaches the failing right port. -/
-example : interpret leftOnly (liftLeft (spec₂ := Ask) ask) = some true := rfl
-
-/-- The same program embedded on the right does reach it. -/
-example : interpret leftOnly (liftRight (spec₁ := Ask) ask) = none := rfl
-
-/-- A handler of the three ports `Ask ⊕ₒ (Ask ⊕ₒ Ask)` that answers `true` on the middle port
-alone. -/
-private def middleOnly : (q : Unit ⊕ (Unit ⊕ Unit)) → Id ((Ask ⊕ₒ (Ask ⊕ₒ Ask)) q)
-  | .inl _ => pure false
-  | .inr (.inl _) => pure true
-  | .inr (.inr _) => pure false
-
-/-- The twice-embedded call lands on the middle port, not on either outer one. -/
-example : interpret middleOnly (liftRight (spec₁ := Ask) (liftLeft (spec₂ := Ask) ask)) =
-    pure true := rfl
 
 /-- Two Boolean questions merged into one numeric question, each with its own decoder: `true`
 asks whether the number is nonzero, and `false` asks whether it is zero. -/
@@ -76,5 +51,18 @@ private def third : OracleComp (fun n : ℕ => Fin (n + 1)) ℕ := do
 
 /-- The numeric reply `7` reaches the program as `7 % 3`. -/
 example : interpret (m := Id) (fun _ => pure 7) (third.mapLens reduce) = pure 1 := rfl
+
+/-- Draw a private bit, then ask both questions. -/
+private def coinThenBoth : ProbOracleComp (fun _ : Bool => Bool) (Fin 2 × Bool × Bool) := do
+  let c ← ProbOracleComp.sample (ProbComp.unifFin 1)
+  let a ← ProbOracleComp.query true
+  let b ← ProbOracleComp.query false
+  pure (c, a, b)
+
+/-- Relabelling the external queries along `merge` leaves the sampling request to the sampler,
+which answers `1`, and sends both questions to the numeric port, which answers `5`. -/
+example :
+    interpret (m := Id) (sumHandler (fun n => pure (Fin.last n)) fun _ => pure 5)
+      (ProbOracleComp.mapLens merge coinThenBoth) = pure (1, true, false) := rfl
 
 end CslibFrontierTests.PFunctorLens

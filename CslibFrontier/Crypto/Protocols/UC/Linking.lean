@@ -47,7 +47,9 @@ most `m` calls, linked against a machine making at most `t` per activation, make
   `Cslib.Crypto.Protocols.UC.Machine.liftRight_comp`,
   `Cslib.Crypto.Protocols.UC.Machine.isQueryBounded_liftRightProgram`,
   `Cslib.Crypto.Protocols.UC.Machine.isBounded_liftRight`: lifting a right-port program or machine
-  past an arbitrary left-port interface.
+  past an arbitrary left-port interface. The program lift relabels the external queries along the
+  right injection (`ProbOracleComp.mapLens`), and
+  `Cslib.Crypto.Protocols.UC.Machine.liftRightProgram_eq_interpret` states it as an interpretation.
 
 ## References
 
@@ -242,7 +244,8 @@ theorem liftRightProgram_eq_interpret (program : ProbOracleComp R α) :
   ProbOracleComp.mapLens_eq_interpret _ program
 
 @[simp] theorem liftRightProgram_pure (a : α) :
-    liftRightProgram L (pure a : ProbOracleComp R α) = pure a := rfl
+    liftRightProgram L (pure a : ProbOracleComp R α) = pure a :=
+  ProbOracleComp.mapLens_pure _ a
 
 @[simp] theorem liftRightProgram_bind (program : ProbOracleComp R α)
     (next : α → ProbOracleComp R β) :
@@ -257,7 +260,8 @@ theorem liftRightProgram_eq_interpret (program : ProbOracleComp R α) :
 /-- A right-port query becomes a query on the right branch of `L ⊕ₒ R`. -/
 @[simp] theorem liftRightProgram_query (q : ιR) :
     liftRightProgram L (ProbOracleComp.query (spec := R) q) =
-      ProbOracleComp.query (spec := L ⊕ₒ R) (.inr q) := rfl
+      ProbOracleComp.query (spec := L ⊕ₒ R) (.inr q) :=
+  ProbOracleComp.mapLens_query _ q
 
 /-- Private samples are unchanged by lifting. -/
 @[simp] theorem liftRightProgram_sample (program : ProbComp α) :
