@@ -1332,7 +1332,7 @@ private theorem interpret_feistelStrongOracle_eq_liftBoolProd (π : Equiv.Perm (
     OracleComp.interpret (feistelStrongOracle π) program =
       OracleComp.interpret (fun q => PMF.pure (RandomPermutation.evalPerm π q))
         (RandomPermutation.liftBoolProd program) := by
-  rw [RandomPermutation.liftBoolProd, OracleComp.interpret_interpret]
+  rw [RandomPermutation.liftBoolProd, OracleComp.interpret_mapLens]
   congr 1; funext ⟨b, p⟩; cases b <;> simp [feistelStrongOracle]
 
 omit [AddGroup G] in
@@ -1400,8 +1400,8 @@ theorem idealStrongGame_feistel3CCAAttack_true_le {l₀ l₁ : G} (r₀ : G) (h0
             (RandomPermutation.forgetfulAnswer (.inverse (vw₀.1, (l₁ - l₀) + vw₀.2))
               [((l₁, r₀), vw₁), ((l₀, r₀), vw₀)]).map
               (fun x => decide (-vw₀.1 + x.1.2 = -vw₁.1 + r₀)) := by
-    simp only [feistel3CCAAttack, RandomPermutation.liftBoolProd,
-      RandomPermutation.PermQuery.ofBoolProd, interp_norm]
+    simp only [feistel3CCAAttack, RandomPermutation.liftBoolProd, OracleComp.interpret_mapLens,
+      id_map, RandomPermutation.PermQuery.ofBoolProd, interp_norm]
     dsimp only [StateT.run, RandomPermutation.forgetfulAnswer]
     simp only [pmf_norm, List.lookup, beq_eq_false_iff_ne.mpr hp10]
     rfl

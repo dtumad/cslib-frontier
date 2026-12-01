@@ -7,6 +7,7 @@ Authors: Karn Seth, Samuel Schlesinger
 module
 -- upstream: candidate
 
+public import CslibFrontier.Languages.Probabilistic.QueryCount.Relabel
 public import CslibFrontier.Languages.Probabilistic.RandomOracle
 public import CslibFrontier.Languages.Probabilistic.UntilBad
 public import Mathlib.Data.Fintype.Perm
@@ -145,10 +146,11 @@ def evalPerm {α : Type} (π : Equiv.Perm α) : PermQuery α → α
 @[simp] theorem evalPerm_inverse {α : Type} (π : Equiv.Perm α) (y : α) :
     evalPerm π (.inverse y) = π.symm y := rfl
 
-/-- Lift a forward-only oracle program into a bidirectional permutation oracle program. -/
+/-- Lift a forward-only oracle program into a bidirectional permutation oracle program: relabel
+each query `x` as the forward query `.forward x`. -/
 def liftForward {α β : Type} (program : OracleComp (fun _ : α => α) β) :
     OracleComp (PermOracleSpec α) β :=
-  OracleComp.interpret (fun x => OracleComp.query (spec := PermOracleSpec α) (.forward x)) program
+  program.mapLens (Q := ⟨PermQuery α, PermOracleSpec α⟩) ⟨.forward, fun _ => id⟩
 
 /-- Interpreting `liftForward program` against `evalPerm π` is interpreting `program` against
 `π`. -/
@@ -156,19 +158,13 @@ theorem interpret_evalPerm_liftForward {α β : Type} (π : Equiv.Perm α)
     (program : OracleComp (fun _ : α => α) β) :
     OracleComp.interpret (fun q => PMF.pure (evalPerm π q)) (liftForward program) =
       OracleComp.interpret (fun x => PMF.pure (π x)) program := by
-  rw [liftForward, OracleComp.interpret_interpret]
+  rw [liftForward, OracleComp.interpret_mapLens]
   simp
 
 /-- Lifting a forward-only program preserves query bounds. -/
 theorem isQueryBounded_liftForward {α β : Type} {program : OracleComp (fun _ : α => α) β} {Q : ℕ}
-    (hQ : IsQueryBounded program Q) : IsQueryBounded (liftForward program) Q := by
-  induction hQ with
-  | pure a n => exact IsCostBounded.pure a n
-  | liftBind x cont n _ ih =>
-    change IsQueryBounded (OracleComp.query (spec := PermOracleSpec α) (.forward x) >>=
-      fun y => liftForward (cont y)) (n + 1)
-    simpa [Nat.add_comm] using
-      (IsCostBounded.query (spec := PermOracleSpec α) (.forward x)).bind ih
+    (hQ : IsQueryBounded program Q) : IsQueryBounded (liftForward program) Q :=
+  hQ.mapLens _ fun _ => le_rfl
 
 /-- Convert a boolean-tagged query `(false, x)` (forward) or `(true, y)` (inverse) into a
 `PermQuery α`. -/
@@ -206,21 +202,13 @@ def PermQuery.equivBoolProd (α : Type) : PermQuery α ≃ Bool × α where
 /-- Lift a `Bool × α` bidirectional oracle program into a `PermOracleSpec α` program. -/
 def liftBoolProd {α β : Type} (program : OracleComp (fun _ : Bool × α => α) β) :
     OracleComp (PermOracleSpec α) β :=
-  OracleComp.interpret
-    (fun q => OracleComp.query (spec := PermOracleSpec α) (PermQuery.ofBoolProd q)) program
+  program.mapLens (Q := ⟨PermQuery α, PermOracleSpec α⟩) ⟨PermQuery.ofBoolProd, fun _ => id⟩
 
 /-- Lifting a `Bool × α` program preserves query bounds. -/
 theorem isQueryBounded_liftBoolProd {α β : Type}
     {program : OracleComp (fun _ : Bool × α => α) β} {Q : ℕ}
-    (hQ : IsQueryBounded program Q) : IsQueryBounded (liftBoolProd program) Q := by
-  induction hQ with
-  | pure a n => exact IsCostBounded.pure a n
-  | liftBind q cont n _ ih =>
-    change IsQueryBounded
-      (OracleComp.query (spec := PermOracleSpec α) (PermQuery.ofBoolProd q) >>=
-        fun y => liftBoolProd (cont y)) (n + 1)
-    simpa [Nat.add_comm] using
-      (IsCostBounded.query (spec := PermOracleSpec α) (PermQuery.ofBoolProd q)).bind ih
+    (hQ : IsQueryBounded program Q) : IsQueryBounded (liftBoolProd program) Q :=
+  hQ.mapLens _ fun _ => le_rfl
 
 /-- Orient a bidirectional query-answer pair `⟨q, a⟩` into an `(input, output)` cache entry:
 `⟨.forward x, y⟩ ↦ (x, y)` and `⟨.inverse y, x⟩ ↦ (x, y)`. -/
@@ -1216,7 +1204,7 @@ theorem run_interpret_forgetfulAnswer_liftForward {β : Type}
     (program : OracleComp (fun _ : α => α) β) (cache : Cache α) :
     (OracleComp.interpret forgetfulAnswer (liftForward program)).run cache =
       (OracleComp.interpret (memoize (fun _ : α => PMF.uniformOfFintype α)) program).run cache := by
-  rw [liftForward, OracleComp.interpret_interpret]
+  rw [liftForward, OracleComp.interpret_mapLens]
   congr 2
   funext x c
   cases h : c.lookup x <;>
