@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Devon Tuma. All rights reserved.
+Copyright (c) 2026 Samuel Schlesinger, Devon Tuma. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger, Devon Tuma
 -/
@@ -18,9 +18,7 @@ import CslibFrontier.Languages.Probabilistic.Settled
 answer, reading the cache by `List.lookup`. A supported run therefore only adds lookups, and the
 lookups of its final cache settle the program at the run's result
 (`RandomOracle.interpret_lookup_eq_some_of_mem_support_run_memoize`). No uniqueness of cache keys
-is needed, and the cached values need not lie in the sampling support. The statement generalizes
-the first half of `ROMSignature.interpret_oracle_mono_and_replay` from the uniform digest sampler
-to any sampler.
+is needed, and the cached values need not lie in the sampling support.
 
 ## Main results
 

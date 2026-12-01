@@ -89,11 +89,9 @@ its forgery experiments are instances of `worldGame`.
 * `Cslib.Crypto.Protocols.ROMSignature.FreshOutputs.freshOutputsOnFinalMessage`,
   `Cslib.Crypto.Protocols.ROMSignature.decide_freshOutputsOnFinalMessage`: full output freshness
   implies final-message freshness, decided by `!queried.contains msg`.
-* `Cslib.Crypto.Protocols.ROMSignature.lookup_of_mem_support_oracle`,
-  `Cslib.Crypto.Protocols.ROMSignature.length_le_of_mem_support_oracle`,
-  `Cslib.Crypto.Protocols.ROMSignature.lookup_mono_of_mem_support_oracle`,
-  `Cslib.Crypto.Protocols.ROMSignature.interpret_oracle_mono_and_replay`: post-call cache
-  lookup, monotonicity, growth bounds, and deterministic replay for `oracle`.
+* `Cslib.Crypto.Protocols.ROMSignature.length_le_of_mem_support_oracle`,
+  `Cslib.Crypto.Protocols.ROMSignature.interpret_oracle_mono_and_replay`: growth bound and
+  deterministic replay for `oracle`.
 * `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftProver`,
   `Cslib.Crypto.Protocols.ROMSignature.runWith_world_liftVerify`,
   `Cslib.Crypto.Protocols.ROMSignature.runWith_world_runLoggedForger_liftOracleForger`,

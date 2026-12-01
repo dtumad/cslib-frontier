@@ -42,9 +42,11 @@ the requests that are not reached.
 ## References
 
 Adapted from `OracleComp.simulateQ_toPartialImpl_of_mem_support_run_simulateQ`,
-`QueryCache.evalWithAnswerFn_eq_of_agreesWithFn` and
+`OracleSpec.QueryCache.evalWithAnswerFn_eq_of_agreesWithFn` and
 `QueryImpl.run_simulateQ_eq_pure_of_toPartialImpl_frame` in Alexander Hicks's
 [VCVio module on reading a random-oracle run off its cache](https://github.com/Verified-zkEVM/VCVio/blob/f4ab076cbd01a397882da37b8a7959aea3ad4c63/VCVio/OracleComp/QueryTracking/RandomOracle/CachePartial.lean).
+The first law takes one reading of the oracle's state, where the source takes, for each state, a
+set of caches closed backwards along calls; the other two are the source's statements.
 -/
 
 public section
