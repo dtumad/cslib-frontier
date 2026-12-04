@@ -7755,6 +7755,7 @@ public import CslibFrontier.Computability.Complexity.Problems.CSP.RotationSystem
 public import CslibFrontier.Computability.Circuit.Boolean.DeterministicDecomposable
 public import CslibFrontier.Computability.Complexity.Problems.Bipartite.LogSpace
 public import CslibFrontier.Foundations.Data.Polynomial.TruncatedAlgebra
+public import CslibFrontier.Languages.Probabilistic.Settled
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Length
 public import CslibFrontier.Foundations.Geometry.Orthogonal.Mirror
 public import CslibFrontier.DataStructure.Online.Randomized
@@ -10673,6 +10674,7 @@ public import CslibFrontier.Computability.LogSpaceDerandomization.PairwiseIndepe
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.ListProd
 public import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Log
 public import CslibFrontier.Computability.StreamArithmetic.Interface
+public import CslibFrontier.Languages.Probabilistic.RandomOracle.Settled
 public import CslibFrontier.Languages.Probabilistic.Oracle
 public import CslibFrontier.Crypto.Protocols.FRI.DeepALI
 public import CslibFrontier.Computability.Machines.Turing.TM2.Reverse.Data

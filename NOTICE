@@ -59,6 +59,12 @@ revision 713d8857e49d20927c1447b3ba7397acc5537319.
 Copyright (c) 2026 PolyFun Contributors. Author: Devon Tuma. Licensed under the Apache
 License, Version 2.0.
 
+The settlement and replay laws in CslibFrontier/Languages/Probabilistic/Settled.lean are adapted
+from VCVio/OracleComp/QueryTracking/RandomOracle/CachePartial.lean in Verified-zkEVM/VCVio,
+revision f4ab076cbd01a397882da37b8a7959aea3ad4c63.
+Copyright (c) 2026 Alexander Hicks. Author: Alexander Hicks. Licensed under the Apache License,
+Version 2.0.
+
 The SQL semantics in CslibFrontier/Languages/SQL/, its tests in CslibFrontierTests/Languages/SQL/
 and its guide chapter guide/CslibFrontierGuide/SQL.lean adapt and redesign evelynmitchell/sql_equiv
 by Evelyn Mitchell, revision 38030a6b614a87499bf4f1e258d75b7f2fa20672, licensed under the Apache

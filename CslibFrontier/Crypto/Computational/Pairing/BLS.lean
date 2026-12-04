@@ -164,7 +164,7 @@ abbrev ofDecodable (F₀ : DecodablePrimeOrderGroupFamily)
 
 end DecodablePairingGroupFamily
 
-/-! ### Shared memoize preservation and unique-signature helpers -/
+/-! ### Unique-signature helpers -/
 
 private theorem list_lookup_map_snd {α β γ : Type} [BEq α] (f : β → γ)
     (l : List (α × β)) (q : α) :
@@ -174,44 +174,6 @@ private theorem list_lookup_map_snd {α β γ : Type} [BEq α] (f : β → γ)
   | cons hd tl ih =>
     simp only [List.map_cons, List.lookup]
     cases (q == hd.1) <;> simp [ih]
-
-private theorem mem_support_memoize_lookup_preserve {Query Digest : Type} [DecidableEq Query]
-    (compute : Query → PMF Digest) {key q : Query} {cache : List (Query × Digest)} {h : Digest}
-    {res : Digest × List (Query × Digest)} (hres : res ∈ (memoize compute key cache).support)
-    (hlookup : cache.lookup q = some h) :
-    res.2.lookup q = some h := by
-  cases hkey : cache.lookup key with
-  | some v =>
-    rw [memoize_of_some _ _ _ _ hkey, PMF.monad_pure_eq_pure, PMF.mem_support_pure_iff] at hres
-    exact hres ▸ hlookup
-  | none =>
-    rw [memoize_of_none _ _ _ hkey, PMF.monad_bind_eq_bind, PMF.mem_support_bind_iff] at hres
-    obtain ⟨v, _, hv⟩ := hres
-    rw [PMF.monad_pure_eq_pure, PMF.mem_support_pure_iff] at hv
-    subst hv
-    have hne : q ≠ key := fun heq => by simp [heq, hkey] at hlookup
-    simp only [List.lookup_cons, beq_eq_false_iff_ne.mpr hne, hlookup]
-
-private theorem mem_support_interpret_oracle_lookup_preserve {Query Digest α : Type}
-    [DecidableEq Query] [Fintype Digest] [Nonempty Digest]
-    (prog : OracleComp (fun _ : Query => Digest) α) {q : Query}
-    {cache : List (Query × Digest)} {h : Digest} {res : α × List (Query × Digest)}
-    (hres : res ∈ ((interpret (oracle Digest) prog).run cache).support)
-    (hlookup : cache.lookup q = some h) :
-    res.2.lookup q = some h := by
-  induction prog using OracleComp.induction generalizing cache with
-  | pure a =>
-    simp only [interpret_pure, StateT.run_pure, PMF.monad_pure_eq_pure,
-      PMF.mem_support_pure_iff] at hres
-    exact hres ▸ hlookup
-  | query_bind key cont ih =>
-    change res ∈ ((interpret (oracle Digest) (OracleComp.query key >>= cont)).run cache).support
-      at hres
-    simp only [interpret_bind, interpret_query, StateT.run_bind, PMF.monad_bind_eq_bind,
-      PMF.mem_support_bind_iff] at hres
-    obtain ⟨step, hstep, hcont⟩ := hres
-    exact ih step.1 hcont (mem_support_memoize_lookup_preserve
-      (fun _ => PMF.uniformOfFintype Digest) hstep hlookup)
 
 /-- Generic `sufCma = eufCma` bridge for deterministic-verification unique-signature ROM schemes:
 whenever `verify` checks `pred d sig` at the single hash query `m`, every `sign sk m` leaves `(m,
@@ -264,8 +226,8 @@ private theorem sufCma_worldRealize_eq_eufCma_of_unique {PK SK M Sig Digest : Ty
       rcases List.mem_cons.mp hp with rfl | hp
       · exact hsign m coins state.2 (sig, cache₁) hcoins hsig
       · obtain ⟨d, hd, hpred⟩ := hs p hp
-        exact ⟨d, mem_support_interpret_oracle_lookup_preserve
-          (scheme.sign sk m coins) hsig hd, hpred⟩
+        exact ⟨d, (interpret_oracle_mono_and_replay (scheme.sign sk m coins) hsig).1 _ _ hd,
+          hpred⟩
     · change ((a, b), c) ∈ (ProbOracleComp.runWith (forgerWorldImpl scheme sk)
         (ProbOracleComp.query (spec := ForgerSpec M M Sig Digest) (Sum.inr x) >>=
           fun d => pure (d, state.1)) state.2).support at hrun
@@ -276,7 +238,7 @@ private theorem sufCma_worldRealize_eq_eufCma_of_unique {PK SK M Sig Digest : Ty
       cases hpair
       intro p hp
       obtain ⟨dp, hdp, hpred⟩ := hs p hp
-      exact ⟨dp, mem_support_memoize_lookup_preserve _ hd hdp, hpred⟩
+      exact ⟨dp, (lookup_mono_of_mem_support_oracle hd).1 _ _ hdp, hpred⟩
   refine PMF.bind_congr_on_support _ _ _ fun ⟨⟨msig, pairs⟩, cache⟩ hmem => ?_
   have hinv := hlogged _ hmem
   refine PMF.bind_congr_on_support _ _ _ fun verified hver => ?_

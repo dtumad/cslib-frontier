@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Languages.Probabilistic.Oracle.EvalPure
 public import CslibFrontier.Languages.Probabilistic.RandomOracle
+import CslibFrontier.Languages.Probabilistic.Settled
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Tactic.SuppCases
 
@@ -46,23 +47,22 @@ universe u
 
 variable {ι : Type u} {spec : OracleSpec.{u, u} ι} {α : Type u}
 
-/-- Single-step invariant of `RandomOracle.answer`: a supported transition binds `q` to the
-returned answer, preserves existing cache bindings, and keeps all cached answers in the support
-of `dist`. -/
-private theorem mem_support_answer_invariant [DecidableEq ι] (dist : (q : ι) → PMF (spec q)) (q : ι)
+/-- A supported transition of `RandomOracle.answer` preserves existing cache bindings, binds `q` to
+the returned answer, and keeps cached answers in the support of `dist`. -/
+private theorem mem_support_answer_step [DecidableEq ι] (dist : (q : ι) → PMF (spec q)) (q : ι)
     {cache cache₁ : RandomOracle.Cache spec} {ans : spec q}
-    (hsupp : ∀ q' v', cache q' = some v' → v' ∈ (dist q').support)
     (hmem : (ans, cache₁) ∈ (RandomOracle.answer dist q cache).support) :
-    cache₁ q = some ans ∧
-      (∀ q' v', cache q' = some v' → cache₁ q' = some v') ∧
-      (∀ q' v', cache₁ q' = some v' → v' ∈ (dist q').support) := by
+    ((∀ q' v', cache q' = some v' → cache₁ q' = some v') ∧ cache₁ q = some ans) ∧
+      ((∀ q' v', cache q' = some v' → v' ∈ (dist q').support) →
+        ∀ q' v', cache₁ q' = some v' → v' ∈ (dist q').support) := by
   cases hq : cache q with
   | some v₀ =>
     supp_cases hmem [RandomOracle.answer_of_some dist cache q v₀ hq] with ⟨rfl, rfl⟩
-    exact ⟨hq, fun _ _ h => h, hsupp⟩
+    exact ⟨⟨fun _ _ h => h, hq⟩, fun hsupp => hsupp⟩
   | none =>
     supp_cases hmem [RandomOracle.answer_of_none dist cache q hq] with ⟨v, hv, rfl, rfl⟩
-    refine ⟨Function.update_self q (some v) cache, fun q' v' hq' => ?_, fun q' v' hq' => ?_⟩
+    refine ⟨⟨fun q' v' hq' => ?_, Function.update_self q (some v) cache⟩,
+      fun hsupp q' v' hq' => ?_⟩
     · have hne : q' ≠ q := by
         rintro rfl
         rw [hq] at hq'
@@ -88,19 +88,14 @@ theorem mem_support_runWith_answer_invariant [DecidableEq ι] (dist : (q : ι) �
       (∀ q' v', cache' q' = some v' → v' ∈ (dist q').support) ∧
       (∀ h : (q : ι) → spec q,
         (∀ q' v', cache' q' = some v' → h q' = v') → res = evalPure h prog) := by
-  induction prog using OracleComp.induction generalizing cache with
-  | pure a =>
-    supp_cases hmem [runWith_pure] with ⟨rfl, rfl⟩
-    exact ⟨fun _ _ h => h, hsupp, fun _ _ => rfl⟩
-  | query_bind q cont ih =>
-    rw [runWith_freeMBind, runWith_query] at hmem
-    supp_cases hmem with ⟨⟨ans, cache₁⟩, hans, hcont⟩
-    obtain ⟨hq_ans, hsub₁, hsupp₁⟩ := mem_support_answer_invariant dist q hsupp hans
-    obtain ⟨hsub₂, hsupp', heval⟩ := ih ans hsupp₁ hcont
-    refine ⟨fun q' v' h => hsub₂ q' v' (hsub₁ q' v' h), hsupp', fun h hh => ?_⟩
-    simp only [PFunctor.FreeM.bind_eq_bind, evalPure_bind, evalPure_query,
-      hh q ans (hsub₂ q ans hq_ans)]
-    exact heval h hh
+  obtain ⟨hext, hsettled⟩ := interpret_eq_some_of_mem_support_runWith (RandomOracle.answer dist)
+    (fun c => c) (fun q _ _ _ hstep => (mem_support_answer_step dist q hstep).1) prog hmem
+  refine ⟨hext, ?_, fun h hh => (evalPure_eq_of_interpret_eq_some h cache' hh prog hsettled).symm⟩
+  rw [runWith_eq_run_interpret] at hmem
+  exact run_interpret_invariant (RandomOracle.answer dist)
+    (fun c => ∀ q' v', c q' = some v' → v' ∈ (dist q').support)
+    (fun q _ hs _ _ hstep => (mem_support_answer_step dist q hstep).2 hs)
+    prog cache hsupp res cache' hmem
 
 /-- Extend a partial cache `cache` to a total deterministic oracle by returning `v` when
 `cache q = some v` and otherwise choosing an element in `(dist q).support`. -/
